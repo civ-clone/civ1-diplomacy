@@ -21,6 +21,7 @@ const declareWar_2 = require("../../lib/declareWar");
 const knowledge_1 = require("@civ-clone/base-diplomacy/lib/knowledge");
 const meeting_1 = require("@civ-clone/base-diplomacy/lib/meeting");
 const exchanged_1 = require("../../lib/exchanged");
+const withdraw_1 = require("../../lib/withdraw");
 // What each answer in a meeting does (`Rules/Negotiation/step`).
 const getRules = (dependencies, random) => {
     const { clientRegistry, playerResearchRegistry, ruleRegistry } = dependencies, accepted = (ProposalType) => new Criterion_1.default((resolution, proposal) => resolution instanceof Accept_1.default && proposal instanceof ProposalType), acknowledged = (...keys) => new Criterion_1.default((resolution, proposal) => resolution instanceof Acknowledge_1.default &&
@@ -34,6 +35,8 @@ const getRules = (dependencies, random) => {
                     .forEach((gift) => (0, knowledge_1.give)(dependencies, gift, proposal.by(), resolution.by()));
             }
             (0, declareWar_1.makePeace)(dependencies, proposal.by(), resolution.by());
+            // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`).
+            (0, withdraw_1.withdrawOnPeace)(dependencies, proposal.by(), resolution.by());
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/tribute', accepted(DemandTribute_1.default), new Effect_1.default(async (resolution, proposal) => {
             (0, knowledge_1.give)(dependencies, proposal.tribute(), resolution.by(), proposal.by());

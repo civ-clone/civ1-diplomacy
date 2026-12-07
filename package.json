@@ -46,6 +46,7 @@
     "@civ-clone/civ1-civilization": "github:civ-clone/civ1-civilization",
     "@civ-clone/civ1-difficulty": "github:civ-clone/civ1-difficulty",
     "@civ-clone/civ1-government": "github:civ-clone/civ1-government",
+    "@civ-clone/civ1-world": "github:civ-clone/civ1-world",
     "@civ-clone/core-city": "^0.1.19",
     "@civ-clone/core-civilization": "^0.1.7",
     "@civ-clone/core-client": "^0.1.2",

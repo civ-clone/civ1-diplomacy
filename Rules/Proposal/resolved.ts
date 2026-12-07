@@ -29,6 +29,7 @@ import {
   negotiationOf,
 } from '@civ-clone/base-diplomacy/lib/meeting';
 import { recordTaken } from '../../lib/exchanged';
+import { withdrawOnPeace } from '../../lib/withdraw';
 
 declare global {
   interface ChoiceMetaDataMap {
@@ -73,6 +74,9 @@ export const getRules = (
           }
 
           makePeace(dependencies, proposal.by(), resolution.by());
+
+          // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`).
+          withdrawOnPeace(dependencies, proposal.by(), resolution.by());
         }
       )
     ),
