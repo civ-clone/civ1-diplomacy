@@ -27,9 +27,10 @@ exports.stepNumbers = {
 //  1. Its greeting, then knowledge to swap, for as long as both have something new for the other.
 //  2. A call to cancel the other's treaty with its enemy; tribute in gold; failing that, an advance.
 //  3. Still hostile, war: when it's provoked (at peace, with a demand made), its demand was refused, or at first
-//     contact. Otherwise peace: offered, then sweetened when it's refused (an advance, then gold, then everything it
-//     has), and war if it's still refused. At peace already, it hands over to the other player, who may demand
-//     tribute in turn.
+//     contact. Otherwise peace: offered, and signed all the same when the other player's senate overrules its
+//     refusal (civ-clone/web-renderer#133); otherwise sweetened when it's refused (an advance, then gold, then
+//     everything it has), and war if it's still refused. At peace already, it hands over to the other player, who
+//     may demand tribute in turn.
 //
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
