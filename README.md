@@ -12,6 +12,8 @@ the original's code (OpenCivOne's decompile, cited in each rule).
   turn in four while their units are next to each other.
 - **What is agreed** (`Rules/Proposal/resolved`): peace, tribute paid, a treaty with a third player cancelled, advances
   exchanged (`AdvanceTaken` records what a computer player took), war, and peace between computer players.
+- **Peace on Chieftain** (`lib/withdraw`): a computer player that makes peace with a person removes its units from
+  the squares that person's cities can work, unless another player's city is nearer.
 - **Treaties:** `Peace` and `War` (re-exported from base-diplomacy's declarations in `Declarations`). Any two players
   who have met without a peace are at war. A computer player keeping a peace it means to break drops it one turn in
   three, without a word (`Rules/Player/turn-start`); a treaty ended is announced to both players
