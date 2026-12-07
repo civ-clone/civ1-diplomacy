@@ -42,6 +42,8 @@ exports.stepNumbers = {
 const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(dependencies, {
     meeting: (negotiation) => (0, meeting_1.meetingFor)(dependencies, negotiation, random),
     hasSenate: (player) => (0, standing_1.republican)(dependencies, player),
+    // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
+    overruled: (player) => (0, standing_1.republican)(dependencies, player),
     advanceTaken: (player, advance, negotiation) => new AdvanceTaken_1.default(player, advance, negotiation, dependencies.ruleRegistry),
     takenBy: exchanged_1.takenBy,
 }, exports.stepNumbers).map(([applies, next]) => new Step_1.default(new Criterion_1.default((negotiation) => applies(negotiation) && next(negotiation) !== null), new Effect_1.default((negotiation) => next(negotiation))));

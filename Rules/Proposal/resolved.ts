@@ -169,6 +169,20 @@ export const getRules = (
       )
     ),
 
+    // The other player's senate signs the peace it refused (`meetingSteps`' `overruled`; civd `AUDIENCE.C` ~409, "You
+    //  are overruled by the Senate. Treaty signed.", then `make_peace(civ)`). civ-clone/web-renderer#133.
+    new Resolved(
+      'civ1-diplomacy:proposal/resolved/overruled',
+      acknowledged('overruled'),
+      new Effect(
+        async (resolution: IResolution, proposal: IProposal): Promise<void> => {
+          makePeace(dependencies, proposal.by(), resolution.by());
+
+          withdrawOnPeace(dependencies, proposal.by(), resolution.by());
+        }
+      )
+    ),
+
     // Two computer players make peace, each giving the other an advance first if both have one to give
     //  (`Segment_2517.cs` `F0_2517_0cef`).
     new Resolved(

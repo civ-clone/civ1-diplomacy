@@ -6,7 +6,8 @@ the original's code (OpenCivOne's decompile, cited in each rule).
 - **Contact:** units next to another player's units make contact (`Rules/Unit/moved`).
 - **Meetings** (`Rules/Negotiation/step`): led by the computer player, with v474.05's order and numbers: a welcome, an
   exchange of knowledge, tribute in gold or an advance, a peace offer (sweetened with an advance or gold when it's
-  refused), a call to cancel a treaty with a third player, and war. A person answers; after the hand-over at peace, a
+  refused), a call to cancel a treaty with a third player, and war. A Republic's or a Democracy's Senate signs a
+  peace its player refuses (civ-clone/web-renderer#133). A person answers; after the hand-over at peace, a
   person may demand tribute. How often players meet (`Rules/Player/may-negotiate`): a computer player and a person 16
   turns after they last met, or 32 after a treaty was signed; two computer players at first contact, then about one
   turn in four while their units are next to each other.

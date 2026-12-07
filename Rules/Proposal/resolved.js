@@ -64,6 +64,12 @@ const getRules = (dependencies, random) => {
             (0, meeting_1.calm)(proposal);
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/declare-war', acknowledged('declare-war', 'computer.war'), new Effect_1.default(async (resolution, proposal) => (0, declareWar_1.declareWar)(dependencies, proposal.by(), resolution.by()))),
+        // The other player's senate signs the peace it refused (`meetingSteps`' `overruled`; civd `AUDIENCE.C` ~409, "You
+        //  are overruled by the Senate. Treaty signed.", then `make_peace(civ)`). civ-clone/web-renderer#133.
+        new Resolved_1.default('civ1-diplomacy:proposal/resolved/overruled', acknowledged('overruled'), new Effect_1.default(async (resolution, proposal) => {
+            (0, declareWar_1.makePeace)(dependencies, proposal.by(), resolution.by());
+            (0, withdraw_1.withdrawOnPeace)(dependencies, proposal.by(), resolution.by());
+        })),
         // Two computer players make peace, each giving the other an advance first if both have one to give
         //  (`Segment_2517.cs` `F0_2517_0cef`).
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/computer-peace', acknowledged('computer.peace'), new Effect_1.default(async (resolution, proposal) => {

@@ -56,6 +56,8 @@ export const getRules = (
       meeting: (negotiation: Negotiation) =>
         meetingFor(dependencies, negotiation, random),
       hasSenate: (player: Player): boolean => republican(dependencies, player),
+      // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
+      overruled: (player: Player): boolean => republican(dependencies, player),
       advanceTaken: (
         player: Player,
         advance: typeof Advance,
