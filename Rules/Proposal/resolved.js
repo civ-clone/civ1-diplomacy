@@ -35,7 +35,8 @@ const getRules = (dependencies, random) => {
                     .forEach((gift) => (0, knowledge_1.give)(dependencies, gift, proposal.by(), resolution.by()));
             }
             (0, declareWar_1.makePeace)(dependencies, proposal.by(), resolution.by());
-            // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`).
+            // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
+            //  offer is accepted, as in Civ1, even between two already at peace.
             (0, withdraw_1.withdrawOnPeace)(dependencies, proposal.by(), resolution.by());
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/tribute', accepted(DemandTribute_1.default), new Effect_1.default(async (resolution, proposal) => {

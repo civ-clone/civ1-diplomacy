@@ -75,7 +75,8 @@ export const getRules = (
 
           makePeace(dependencies, proposal.by(), resolution.by());
 
-          // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`).
+          // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
+          //  offer is accepted, as in Civ1, even between two already at peace.
           withdrawOnPeace(dependencies, proposal.by(), resolution.by());
         }
       )

@@ -5,7 +5,8 @@ import Unit from '@civ-clone/core-unit/Unit';
  * The units of `computer` that a peace with `person` removes: those whose nearest city, anyone's, is one of `person`'s
  * and no more than 2 away, as Civ1 measures it (`civ1Distance`), which is the squares that city can work. A unit as
  * near to another player's city is left: the first city found at the least distance is the nearest (civd `CORE.C`
- * `near_city`).
+ * `near_city`), here in the order the cities were founded. Civ1 looks through its city slots, and a new city takes a
+ * destroyed one's, so the two can differ once a city has been destroyed.
  */
 export declare const unitsToWithdraw: (
   dependencies: Dependencies,

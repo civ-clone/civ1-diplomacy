@@ -73,10 +73,13 @@ const setup = async (level: number, people: number[] = [0]) => {
     new City(another, world.get(16, 10), 'Another', ruleRegistry)
   );
 
-  const cityAt = (x: number, y: number, player: Player): void =>
-      cityRegistry.register(
-        new City(player, world.get(x, y), 'City', ruleRegistry)
-      ),
+  const cityAt = (x: number, y: number, player: Player): City => {
+      const city = new City(player, world.get(x, y), 'City', ruleRegistry);
+
+      cityRegistry.register(city);
+
+      return city;
+    },
     unitAt = (x: number, y: number, player: Player = computer): Unit => {
       const unit = new Unit(null, player, world.get(x, y), ruleRegistry);
 
@@ -191,6 +194,21 @@ describe('peace on Chieftain (civ-clone/web-renderer#174)', (): void => {
     peace(computer, person);
 
     expect([unit.destroyed(), later.destroyed()]).eql([true, false]);
+  });
+
+  it("leaves a unit in the computer player's own city, and ignores a city destroyed since", async (): Promise<void> => {
+    const { another, cityAt, computer, peace, person, unitAt } = await setup(0),
+      // In its own city, 2 from the person's.
+      garrison = unitAt(12, 10),
+      // 2 from the person's city, and 1 from where the other player's city stood.
+      beside = unitAt(10, 12);
+
+    cityAt(12, 10, computer);
+    cityAt(10, 13, another).destroy();
+
+    peace(computer, person);
+
+    expect([garrison.destroyed(), beside.destroyed()]).eql([false, true]);
   });
 
   it("leaves another computer player's units", async (): Promise<void> => {
