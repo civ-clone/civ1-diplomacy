@@ -208,11 +208,16 @@ describe('meeting', (): void => {
       setup = sides(true),
       { log, negotiation } = await meet(setup, refuseAll);
 
-    expect(log.slice(-5)).eql([
+    // The audience then goes on to its close, as with any treaty in place (web-renderer#1746): the welcome, and the
+    //  hand-over, where a Senate leaves nothing to say but goodbye.
+    expect(log.slice(-8)).eql([
       'OfferPeace',
       'Decline',
       'Dialogue:overruled',
       'Acknowledge',
+      'Dialogue:accept-peace.neutral',
+      'Acknowledge',
+      'Dialogue:handover',
       'Terminate',
     ]);
     expect(log).not.include('OfferPeaceWithGift');
@@ -263,6 +268,82 @@ describe('meeting', (): void => {
 
     expect(setup.advances.get(setup.players[1])).include(Bronze);
     expect(active(setup, Peace, setup.players[0], setup.players[1])).length(1);
+  });
+
+  // civd `AUDIENCE.C` `closing:` (web-renderer#1746): a treaty signed in the audience is followed by its welcome and
+  //  the reply menu, as an old one is.
+  it('carries on to the hand-over once peace is accepted, where the human may demand tribute', async (): Promise<void> => {
+    // At war and afraid (fear 2), with $200: it offers peace, and then pays $100 rather than refuse.
+    const setup = position([
+        {
+          gold: 200,
+          cities: [0, 0],
+          units: [{ on: 0, attack: 1, defence: 2 }],
+        },
+        { human: true, units: [{ on: 0, attack: 4, defence: 1 }] },
+      ]),
+      offered: string[][] = [],
+      { log } = await meet(setup, (steps: IAction[]): IAction => {
+        offered.push(steps.map((step) => step.constructor.name));
+
+        return pick(DemandTribute, Accept)(steps);
+      });
+
+    expect(log.slice(log.indexOf('OfferPeace'))).eql([
+      'OfferPeace',
+      'Accept',
+      'Dialogue:accept-peace.neutral',
+      'Acknowledge',
+      'Dialogue:handover',
+      'DemandTribute',
+      'Accept',
+      'Terminate',
+    ]);
+    expect(offered).deep.include(['Terminate', 'DemandTribute']);
+    expect(active(setup, Peace, setup.players[0], setup.players[1])).length(1);
+    expect(setup.gold.get(setup.players[1])).equal(100);
+  });
+
+  it('asks nothing more of a computer player that paid for its peace', async (): Promise<void> => {
+    const setup = position([
+        {
+          gold: 200,
+          advances: [Bronze],
+          cities: [0, 0],
+          units: [{ on: 0, attack: 1, defence: 2 }],
+        },
+        {
+          human: true,
+          advances: [Wheel],
+          units: [{ on: 0, attack: 9, defence: 1 }],
+        },
+      ]),
+      offered: string[][] = [];
+    let offers = 0;
+
+    const { log } = await meet(setup, (steps: IAction[]): IAction => {
+      const decline = steps.find((action) => action instanceof Decline),
+        accept = steps.find((action) => action instanceof Accept);
+
+      offered.push(steps.map((step) => step.constructor.name));
+
+      if (accept && (accept as Resolution).proposal() instanceof OfferPeace) {
+        offers++;
+
+        // Turn down the plain offer; take the advance.
+        return offers === 2 ? accept : decline!;
+      }
+
+      return pick(DemandTribute, Accept)(steps);
+    });
+
+    expect(log.slice(-3)).eql([
+      'Acknowledge',
+      'Dialogue:handover',
+      'Terminate',
+    ]);
+    expect(offered[offered.length - 1]).eql(['Terminate']);
+    expect(log).not.include('DemandTribute');
   });
 
   it('pays the human what it fears to refuse, after the handover', async (): Promise<void> => {
