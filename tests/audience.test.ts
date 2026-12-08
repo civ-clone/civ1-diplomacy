@@ -14,7 +14,7 @@ import War from '@civ-clone/base-diplomacy-declaration-war/War';
 import { expect } from 'chai';
 import interaction from '../Rules/Negotiation/interaction';
 import leaderMet from '../Rules/Unit/leader-met';
-import { position } from './lib/position';
+import { Bronze, Side, Wheel, position } from './lib/position';
 import resolved from '../Rules/Proposal/resolved';
 import step from '../Rules/Negotiation/step';
 
@@ -24,9 +24,14 @@ type Setup = ReturnType<typeof position>;
 
 // A computer player afraid of the person (fear 2, so not hostile), with nothing to sweeten a peace with, and the two
 //  at peace; `hostile`, one far the stronger instead.
-const atPeace = (hostile = false, turn = 100): Setup => {
+const atPeace = (
+  hostile = false,
+  { peace = true, sides }: { peace?: boolean; sides?: Side[] } = {}
+): Setup => {
   const setup = position(
-      hostile
+      sides !== undefined
+        ? sides
+        : hostile
         ? [
             {
               cities: [1, 1],
@@ -41,14 +46,15 @@ const atPeace = (hostile = false, turn = 100): Setup => {
         : [
             { cities: [0, 0], units: [{ on: 0, attack: 1, defence: 2 }] },
             { human: true, units: [{ on: 0, attack: 4, defence: 1 }] },
-          ],
-      { turn }
+          ]
     ),
     [computer, person] = setup.players;
 
-  setup.interactionRegistry.register(
-    new Peace(computer, person, new Never(), setup.ruleRegistry)
-  );
+  if (peace) {
+    setup.interactionRegistry.register(
+      new Peace(computer, person, new Never(), setup.ruleRegistry)
+    );
+  }
   // They have met before.
   setup.interactionRegistry.register(
     new Negotiation(computer, person, setup.ruleRegistry)
@@ -223,9 +229,8 @@ describe('a Diplomat’s audience', (): void => {
     expect([active(setup, Peace), active(setup, War)]).eql([0, 1]);
   });
 
-  // A leader this much the stronger is provoked to war at a border too (its tribute is above v474.05's 50); the rows
-  //  that tell an audience from a border meeting for a milder one are base-diplomacy's, and tested there.
-  it('has a hostile leader declare war on the Diplomat’s owner', async (): Promise<void> => {
+  // A leader this much the stronger, at peace, is provoked to war at a border too (its tribute is above v474.05's 50).
+  it('has a hostile leader at peace declare war on the Diplomat’s owner', async (): Promise<void> => {
     const setup = atPeace(true),
       [computer, person] = setup.players;
 
@@ -235,6 +240,99 @@ describe('a Diplomat’s audience', (): void => {
 
     expect(log[log.length - 3]).match(/^Dialogue:declare-war\./);
     expect([active(setup, Peace), active(setup, War)]).eql([0, 1]);
+  });
+
+  // With no peace to provoke it out of and nothing to demand, it only says farewell at a border.
+  it('has a hostile leader throw the Diplomat out, where at a border it only says farewell', async (): Promise<void> => {
+    const border = atPeace(true, { peace: false }),
+      audience = atPeace(true, { peace: false });
+
+    ask(audience, audience.players[1], audience.players[0]);
+
+    expect((await meet(border, false)).slice(-3)).eql([
+      'Dialogue:farewell.hostile',
+      'Acknowledge',
+      'Terminate',
+    ]);
+    expect((await meet(audience, false)).slice(-3)).eql([
+      'Dialogue:declare-war.envoy',
+      'Acknowledge',
+      'Terminate',
+    ]);
+  });
+
+  it('keeps the one peace when a sweetened offer is taken, and hands the gift over', async (): Promise<void> => {
+    // Afraid (fear 6), with an advance and gold to give.
+    const setup = atPeace(false, {
+        sides: [
+          {
+            gold: 200,
+            advances: [Bronze],
+            cities: [0, 0],
+            units: [{ on: 0, attack: 1, defence: 2 }],
+          },
+          {
+            human: true,
+            advances: [Wheel],
+            units: [{ on: 0, attack: 9, defence: 1 }],
+          },
+        ],
+      }),
+      [computer, person] = setup.players;
+
+    ask(setup, person, computer);
+
+    // Refuses the peace, then takes the first gift.
+    let refused = false;
+    const negotiation = new Negotiation(computer, person, setup.ruleRegistry),
+      log: string[] = [];
+
+    for (let i = 0; i < 40 && !negotiation.terminated(); i++) {
+      const steps = negotiation.nextSteps(),
+        offer = (steps[0] as Resolution).proposal?.().constructor.name,
+        chosen =
+          offer === 'OfferPeace' && !refused
+            ? steps.find((action) => action instanceof Decline)!
+            : steps.find((action) => action instanceof Accept) ?? steps[0];
+
+      refused = refused || chosen instanceof Decline;
+      log.push(chosen.constructor.name);
+      negotiation.proceed(chosen);
+
+      if (chosen instanceof Resolution) {
+        await chosen.proposal().resolve(chosen);
+      }
+    }
+
+    expect(log.filter((entry) => /Peace/.test(entry))).eql([
+      'OfferPeace',
+      'OfferPeaceWithGift',
+    ]);
+    expect([active(setup, Peace), active(setup, War)]).eql([1, 0]);
+    expect(setup.advances.get(person)).include(Bronze);
+  });
+
+  it('has a Republic’s Senate sign the peace it refuses', async (): Promise<void> => {
+    const setup = atPeace(false, {
+        sides: [
+          { cities: [0, 0], units: [{ on: 0, attack: 1, defence: 2 }] },
+          {
+            human: true,
+            republic: true,
+            units: [{ on: 0, attack: 4, defence: 1 }],
+          },
+        ],
+      }),
+      [computer, person] = setup.players;
+
+    ask(setup, person, computer);
+
+    expect((await meet(setup, false)).slice(4, 7)).eql([
+      'OfferPeace',
+      'Decline',
+      'Dialogue:overruled',
+    ]);
+    expect([active(setup, Peace), active(setup, War)]).eql([1, 0]);
   });
 
   it('is held as any meeting at peace without the request: the hand-over, and no offer', async (): Promise<void> => {

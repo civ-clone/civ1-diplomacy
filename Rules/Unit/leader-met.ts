@@ -1,4 +1,5 @@
 import Criterion from '@civ-clone/core-rule/Criterion';
+import { DIPLOMAT_AUDIENCE_RULE } from '../../RuleIds';
 import Dependencies from '../../lib/Dependencies';
 import Effect from '@civ-clone/core-rule/Effect';
 import LeaderMet from '@civ-clone/base-unit-action-meet-with-leader/Rules/LeaderMet';
@@ -6,8 +7,6 @@ import Player from '@civ-clone/core-player/Player';
 import Unit from '@civ-clone/core-unit/Unit';
 import { audienceAsked } from '../../lib/audience';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
-
-export const DIPLOMAT_AUDIENCE_RULE = 'civ1-diplomacy:unit/leader-met/audience';
 
 // The meeting a person's Diplomat asks a computer player's leader for is an audience (`lib/audience`), which v474.05
 //  holds differently from a meeting at a border (civd `AUDIENCE.C`'s `mode`, civ-clone/web-renderer#1746): a hostile
