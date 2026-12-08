@@ -6,6 +6,7 @@ const AdvanceTaken_1 = require("../../Dialogues/AdvanceTaken");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Step_1 = require("@civ-clone/core-diplomacy/Rules/Negotiation/Step");
+const audience_1 = require("../../lib/audience");
 const meeting_1 = require("../../lib/meeting");
 const standing_1 = require("../../lib/standing");
 const exchanged_1 = require("../../lib/exchanged");
@@ -31,6 +32,8 @@ exports.stepNumbers = {
 //     refusal (civ-clone/web-renderer#133); otherwise sweetened when it's refused (an advance, then gold, then
 //     everything it has), and war if it's still refused. At peace already, it hands over to the other player, who
 //     may demand tribute in turn.
+//  4. In the audience a person's Diplomat asks for, a hostile leader always declares war, and a leader at peace
+//     offers the peace again before it hands over (civ-clone/web-renderer#1746).
 //
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
@@ -41,7 +44,14 @@ exports.stepNumbers = {
 // Nothing here changes the meeting: what has been said so far is read from the negotiation, so the steps can be
 //  asked for as often as a client likes. The answers' effects are in `Rules/Proposal/resolved`.
 const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(dependencies, {
-    meeting: (negotiation) => (0, meeting_1.meetingFor)(dependencies, negotiation, random),
+    // Whether it's a Diplomat's audience is settled as the meeting is first worked out, so that the request is
+    //  taken up by this negotiation and no later one.
+    meeting: (negotiation) => {
+        (0, audience_1.diplomatAudience)(dependencies, negotiation);
+        return (0, meeting_1.meetingFor)(dependencies, negotiation, random);
+    },
+    // civd `AUDIENCE.C`'s `mode` (`lib/audience`, `Rules/Unit/leader-met`).
+    envoyAudience: (negotiation) => (0, audience_1.diplomatAudience)(dependencies, negotiation),
     hasSenate: (player) => (0, standing_1.republican)(dependencies, player),
     // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
     overruled: (player) => (0, standing_1.republican)(dependencies, player),

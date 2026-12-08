@@ -10,6 +10,7 @@ const may_negotiate_1 = require("./Rules/Player/may-negotiate");
 const turn_start_1 = require("./Rules/Player/turn-start");
 const resolved_1 = require("./Rules/Proposal/resolved");
 const detonated_1 = require("./Rules/Unit/detonated");
+const leader_met_1 = require("./Rules/Unit/leader-met");
 const moved_1 = require("./Rules/Unit/moved");
 const CityImprovements_1 = require("@civ-clone/library-city/CityImprovements");
 const core_game_1 = require("@civ-clone/core-game");
@@ -31,7 +32,7 @@ const dependenciesOf = (game) => ({
 exports.dependenciesOf = dependenciesOf;
 const register = (game) => {
     const dependencies = (0, exports.dependenciesOf)(game);
-    game.rules.register(...(0, captured_1.default)(game.interactions), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, interaction_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
+    game.rules.register(...(0, captured_1.default)(game.interactions), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, interaction_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, moved_1.default)(game.interactions, game.units));
 };
