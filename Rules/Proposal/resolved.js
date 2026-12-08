@@ -16,6 +16,7 @@ const OfferPeaceWithGift_1 = require("@civ-clone/library-diplomacy/Proposals/Off
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
 const Resolved_1 = require("@civ-clone/core-diplomacy/Rules/Proposal/Resolved");
 const Vendetta_1 = require("@civ-clone/library-diplomacy/Declarations/Vendetta");
+const holds_1 = require("@civ-clone/library-diplomacy/lib/holds");
 const Never_1 = require("@civ-clone/core-diplomacy/Expiries/Never");
 const declareWar_2 = require("../../lib/declareWar");
 const knowledge_1 = require("@civ-clone/base-diplomacy/lib/knowledge");
@@ -48,7 +49,9 @@ const getRules = (dependencies, random) => {
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/cancel-treaty', accepted(CancelTreaty_1.default), new Effect_1.default(async (resolution, proposal) => {
             const enemy = proposal.with(), meeting = (0, meeting_1.knownMeeting)((0, meeting_1.negotiationOf)(proposal));
             (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, resolution.by(), enemy).forEach((peace) => peace.expire(resolution.by()));
-            dependencies.interactionRegistry.register(new Vendetta_1.default(enemy, resolution.by(), new Never_1.default(), ruleRegistry));
+            if (!(0, holds_1.hasVendetta)(enemy, resolution.by(), dependencies.interactionRegistry)) {
+                dependencies.interactionRegistry.register(new Vendetta_1.default(enemy, resolution.by(), new Never_1.default(), ruleRegistry));
+            }
             (0, meeting_1.calm)(proposal);
             if (meeting !== null && random() < 0.5) {
                 meeting.stance.tribute = 0;

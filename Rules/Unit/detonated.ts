@@ -10,28 +10,33 @@ import Unit from '@civ-clone/core-unit/Unit';
 import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
 import { hasVendetta } from '@civ-clone/library-diplomacy/lib/holds';
 
-// Everyone with a unit or a city under a nuclear strike holds it against the player who launched it (v474.05's
-//  Vendetta flag, OpenCivOne `Segment_29f3.cs` ~L1417). Early, while the victims are still there to be found.
-export const getRules = (dependencies: Dependencies): Detonated[] => [
+// Everyone who loses units to a nuclear strike holds it against the player who launched it (v474.05's Vendetta flag,
+//  civd `BATTLE.C` `atom()`: `treaties[the_enemy][pl] |= 0x88` for each of the nine squares whose stack is destroyed).
+//  A city whose units are spared (`sparesUnits`: SDI Defense there) gives its units' owners no grudge, and a city with
+//  no units in it gives its owner none either, though it still loses half its size. Early, while the victims are still
+//  there to be found.
+export const getRules = (
+  dependencies: Dependencies,
+  sparesUnits: (city: City) => boolean = (): boolean => false
+): Detonated[] => [
   new Detonated(
     'civ1-diplomacy:unit/detonated/vendetta',
     new High(),
     new Effect((unit: Unit, tile: Tile): void => {
       const attacker = unit.player(),
-        area = [tile, ...tile.getNeighbours()],
-        victims = new Set<Player>([
-          ...area.flatMap((areaTile: Tile) =>
-            dependencies.unitRegistry
-              .getByTile(areaTile)
-              .map((victim: Unit) => victim.player())
-          ),
-          ...area
-            .map((areaTile: Tile) =>
-              dependencies.cityRegistry.getByTile(areaTile)
+        victims = new Set<Player>(
+          [tile, ...tile.getNeighbours()]
+            .filter((areaTile: Tile): boolean => {
+              const city = dependencies.cityRegistry.getByTile(areaTile);
+
+              return city === null || !sparesUnits(city);
+            })
+            .flatMap((areaTile: Tile) =>
+              dependencies.unitRegistry
+                .getByTile(areaTile)
+                .map((victim: Unit) => victim.player())
             )
-            .filter((city: City | null): city is City => city !== null)
-            .map((city: City) => city.player()),
-        ]);
+        );
 
       victims.delete(attacker);
 

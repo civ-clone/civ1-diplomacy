@@ -2,12 +2,15 @@ import cityCaptured from './Rules/City/captured';
 import declarationExpired from './Rules/Declaration/expired';
 import negotiationInteraction from './Rules/Negotiation/interaction';
 import negotiationStep from './Rules/Negotiation/step';
+import playerGovernmentChanged from './Rules/Player/government-changed';
 import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
 import proposalResolved from './Rules/Proposal/resolved';
 import unitDetonated from './Rules/Unit/detonated';
 import unitMoved from './Rules/Unit/moved';
+import City from '@civ-clone/core-city/City';
 import Dependencies from './lib/Dependencies';
+import { SdiDefence } from '@civ-clone/library-city/CityImprovements';
 import { Game, defaultGame } from '@civ-clone/core-game';
 
 export const dependenciesOf = (game: Game): Dependencies => ({
@@ -34,10 +37,15 @@ export const register = (game: Game): void => {
     ...declarationExpired(game.engine, game.interactions),
     ...negotiationInteraction(dependencies),
     ...negotiationStep(dependencies, game.rng),
+    ...playerGovernmentChanged(dependencies),
     ...playerMayNegotiate(dependencies),
     ...playerTurnStart(dependencies, game.rng),
     ...proposalResolved(dependencies, game.rng),
-    ...unitDetonated(dependencies),
+    ...unitDetonated(dependencies, (city: City): boolean =>
+      game.cityImprovements
+        .getByCity(city)
+        .some((improvement): boolean => improvement instanceof SdiDefence)
+    ),
     ...unitMoved(game.interactions, game.units)
   );
 };
