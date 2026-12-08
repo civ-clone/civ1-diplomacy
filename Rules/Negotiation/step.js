@@ -27,9 +27,10 @@ exports.stepNumbers = {
 //  1. Its greeting, then knowledge to swap, for as long as both have something new for the other.
 //  2. A call to cancel the other's treaty with its enemy; tribute in gold; failing that, an advance.
 //  3. Still hostile, war: when it's provoked (at peace, with a demand made), its demand was refused, or at first
-//     contact. Otherwise peace: offered, then sweetened when it's refused (an advance, then gold, then everything it
-//     has), and war if it's still refused. At peace already, it hands over to the other player, who may demand
-//     tribute in turn.
+//     contact. Otherwise peace: offered, and signed all the same when the other player's senate overrules its
+//     refusal (civ-clone/web-renderer#133); otherwise sweetened when it's refused (an advance, then gold, then
+//     everything it has), and war if it's still refused. At peace already, it hands over to the other player, who
+//     may demand tribute in turn.
 //
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
@@ -42,6 +43,8 @@ exports.stepNumbers = {
 const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(dependencies, {
     meeting: (negotiation) => (0, meeting_1.meetingFor)(dependencies, negotiation, random),
     hasSenate: (player) => (0, standing_1.republican)(dependencies, player),
+    // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
+    overruled: (player) => (0, standing_1.republican)(dependencies, player),
     advanceTaken: (player, advance, negotiation) => new AdvanceTaken_1.default(player, advance, negotiation, dependencies.ruleRegistry),
     takenBy: exchanged_1.takenBy,
 }, exports.stepNumbers).map(([applies, next]) => new Step_1.default(new Criterion_1.default((negotiation) => applies(negotiation) && next(negotiation) !== null), new Effect_1.default((negotiation) => next(negotiation))));

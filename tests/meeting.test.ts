@@ -189,6 +189,48 @@ describe('meeting', (): void => {
     expect(log).include('Dialogue:declare-war.mobilize');
   });
 
+  it('has the Senate of a Republic or a Democracy sign the peace it refuses, with nothing more offered (web-renderer#133)', async (): Promise<void> => {
+    const sides = (republic: boolean) =>
+        position([
+          {
+            gold: 200,
+            advances: [Bronze],
+            cities: [0, 0],
+            units: [{ on: 0, attack: 1, defence: 2 }],
+          },
+          {
+            human: true,
+            republic,
+            advances: [Wheel],
+            units: [{ on: 0, attack: 9, defence: 1 }],
+          },
+        ]),
+      setup = sides(true),
+      { log, negotiation } = await meet(setup, refuseAll);
+
+    expect(log.slice(-5)).eql([
+      'OfferPeace',
+      'Decline',
+      'Dialogue:overruled',
+      'Acknowledge',
+      'Terminate',
+    ]);
+    expect(log).not.include('OfferPeaceWithGift');
+    expect(negotiation.terminated()).true;
+    expect(active(setup, Peace, setup.players[0], setup.players[1])).length(1);
+    expect(active(setup, War, setup.players[0], setup.players[1])).length(0);
+    // Nothing was given for it.
+    expect(setup.advances.get(setup.players[1])).not.include(Bronze);
+    expect(setup.gold.get(setup.players[0])).equal(200);
+
+    // With no Senate, the refusal stands.
+    const free = sides(false),
+      refused = await meet(free, refuseAll);
+
+    expect(refused.log).not.include('Dialogue:overruled');
+    expect(active(free, Peace, free.players[0], free.players[1])).length(0);
+  });
+
   it('hands over the sweetener when the offer is accepted', async (): Promise<void> => {
     const setup = position([
       {

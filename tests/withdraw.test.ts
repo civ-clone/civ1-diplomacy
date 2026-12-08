@@ -1,8 +1,10 @@
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
+import Acknowledge from '@civ-clone/core-diplomacy/Proposal/Acknowledge';
 import City from '@civ-clone/core-city/City';
 import CityRegistry from '@civ-clone/core-city/CityRegistry';
 import Dependencies from '../lib/Dependencies';
+import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
 import Engine from '@civ-clone/core-engine/Engine';
 import FillGenerator from '@civ-clone/simple-world-generator/tests/lib/FillGenerator';
 import { Grassland } from '@civ-clone/base-terrain-grassland/Grassland';
@@ -94,6 +96,19 @@ const setup = async (level: number, people: number[] = [0]) => {
           by: () => accepting,
         }),
         Object.assign(Object.create(OfferPeace.prototype), { by: () => by })
+      ),
+    // The peace a Senate signs over its player's refusal (civ-clone/web-renderer#133): the computer player's
+    //  "overruled", acknowledged.
+    overruled = (by: Player, acknowledging: Player): void =>
+      ruleRegistry.process(
+        Resolved,
+        Object.assign(Object.create(Acknowledge.prototype), {
+          by: () => acknowledging,
+        }),
+        Object.assign(Object.create(Dialogue.prototype), {
+          by: () => by,
+          key: () => 'overruled',
+        })
       );
 
   return {
@@ -102,6 +117,7 @@ const setup = async (level: number, people: number[] = [0]) => {
     cityAt,
     computer,
     interactionRegistry,
+    overruled,
     peace,
     person,
     unitAt,
@@ -165,6 +181,19 @@ describe('peace on Chieftain (civ-clone/web-renderer#174)', (): void => {
 
     peace(person, computer);
 
+    expect(unit.destroyed()).true;
+  });
+
+  it("does the same when the person's Senate signs the peace the person refused (civ-clone/web-renderer#133)", async (): Promise<void> => {
+    const { computer, interactionRegistry, overruled, person, unitAt } =
+        await setup(0),
+      unit = unitAt(11, 10);
+
+    overruled(computer, person);
+
+    expect(interactionRegistry.getByPlayers(person, computer)[0]).instanceof(
+      Peace
+    );
     expect(unit.destroyed()).true;
   });
 
