@@ -59,6 +59,9 @@ export const getRules = (
       hasSenate: (player: Player): boolean => republican(dependencies, player),
       // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
       overruled: (player: Player): boolean => republican(dependencies, player),
+      // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its
+      //  welcome and the reply menu, whether the treaty is an old one or was signed a moment ago.
+      carriesOnAfterPeace: true,
       advanceTaken: (
         player: Player,
         advance: typeof Advance,
