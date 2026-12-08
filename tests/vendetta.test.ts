@@ -1,7 +1,10 @@
+import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
+import CancelTreaty from '@civ-clone/library-diplomacy/Proposals/CancelTreaty';
 import Changed from '@civ-clone/core-government/Rules/Changed';
 import City from '@civ-clone/core-city/City';
 import Dependencies from '../lib/Dependencies';
 import Detonated from '@civ-clone/base-unit-action-nuclear-attack/Rules/Detonated';
+import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import InteractionRegistry from '@civ-clone/core-diplomacy/InteractionRegistry';
 import Never from '@civ-clone/core-diplomacy/Expiries/Never';
 import Player from '@civ-clone/core-player/Player';
@@ -12,6 +15,8 @@ import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
 import detonated from '../Rules/Unit/detonated';
 import expired from '../Rules/Declaration/expired';
 import { expect } from 'chai';
+import position from './lib/position';
+import resolved from '../Rules/Proposal/resolved';
 import governmentChanged from '../Rules/Player/government-changed';
 import { hasVendetta } from '@civ-clone/library-diplomacy/lib/holds';
 
@@ -100,5 +105,47 @@ describe('Vendetta', (): void => {
         .entries()
         .filter((interaction) => interaction instanceof Vendetta)
     ).length(1);
+  });
+
+  it("should be held once, by the civilization whose treaty was cancelled at a leader's request, and again once dropped", async (): Promise<void> => {
+    const { dependencies, interactionRegistry, players, ruleRegistry } =
+        position([{}, { human: true }, {}]),
+      [computer, person, enemy] = players,
+      negotiation = new Negotiation(computer, person, ruleRegistry),
+      rule = resolved(dependencies, () => 0.9).find(
+        (rule) => rule.id() === 'civ1-diplomacy:proposal/resolved/cancel-treaty'
+      )!,
+      cancel = async (): Promise<void> => {
+        const proposal = new CancelTreaty(
+          enemy,
+          computer,
+          negotiation,
+          ruleRegistry
+        );
+
+        await rule.process(
+          new Accept(person, proposal, ruleRegistry),
+          proposal
+        );
+      },
+      held = (): Vendetta[] =>
+        interactionRegistry
+          .entries()
+          .filter(
+            (interaction): interaction is Vendetta =>
+              interaction instanceof Vendetta && interaction.active()
+          );
+
+    await cancel();
+    await cancel();
+
+    expect(held()).length(1);
+    expect(held()[0].holder()).equal(enemy);
+    expect(held()[0].against()).equal(person);
+
+    held()[0].expire();
+    await cancel();
+
+    expect(held()).length(1);
   });
 });

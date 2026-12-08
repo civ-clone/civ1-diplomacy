@@ -16,8 +16,11 @@ const getRules = (dependencies) => [
     //  to drop it (`MeetWithKing.cs` L644-660, flag 0x100).
     new Interaction_1.default('civ1-diplomacy:negotiation/interaction/sham-peace', new Effect_1.default((interaction, negotiation) => {
         const meeting = (0, meeting_1.knownMeeting)(negotiation);
+        // Only an audience with the human leaves one (civd `AUDIENCE.C:219`): two computer players' meeting sets no such
+        //  flag.
         if (!(interaction instanceof Terminate_1.default) ||
             meeting === null ||
+            meeting.computer !== null ||
             !meeting.stance.sham ||
             (0, declareWar_1.activeDeclarations)(dependencies, Peace_1.default, meeting.player, meeting.other)
                 .length === 0 ||
