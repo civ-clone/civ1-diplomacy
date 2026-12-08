@@ -11,6 +11,7 @@ import { IAction } from '@civ-clone/core-diplomacy/Negotiation/Action';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import Player from '@civ-clone/core-player/Player';
 import Step from '@civ-clone/core-diplomacy/Rules/Negotiation/Step';
+import { diplomatAudience } from '../../lib/audience';
 import { meetingFor } from '../../lib/meeting';
 import { republican } from '../../lib/standing';
 import { takenBy } from '../../lib/exchanged';
@@ -38,6 +39,8 @@ export const stepNumbers: MeetingStepNumbers = {
 //     refusal (civ-clone/web-renderer#133); otherwise sweetened when it's refused (an advance, then gold, then
 //     everything it has), and war if it's still refused. At peace already, it hands over to the other player, who
 //     may demand tribute in turn.
+//  4. In the audience a person's Diplomat asks for, a hostile leader always declares war, and a leader at peace
+//     offers the peace again before it hands over (civ-clone/web-renderer#1746).
 //
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
@@ -54,8 +57,16 @@ export const getRules = (
   meetingSteps(
     dependencies,
     {
-      meeting: (negotiation: Negotiation) =>
-        meetingFor(dependencies, negotiation, random),
+      // Whether it's a Diplomat's audience is settled as the meeting is first worked out, so that the request is
+      //  taken up by this negotiation and no later one.
+      meeting: (negotiation: Negotiation) => {
+        diplomatAudience(dependencies, negotiation);
+
+        return meetingFor(dependencies, negotiation, random);
+      },
+      // civd `AUDIENCE.C`'s `mode` (`lib/audience`, `Rules/Unit/leader-met`).
+      envoyAudience: (negotiation: Negotiation): boolean =>
+        diplomatAudience(dependencies, negotiation),
       hasSenate: (player: Player): boolean => republican(dependencies, player),
       // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
       overruled: (player: Player): boolean => republican(dependencies, player),

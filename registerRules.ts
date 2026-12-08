@@ -7,6 +7,7 @@ import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
 import proposalResolved from './Rules/Proposal/resolved';
 import unitDetonated from './Rules/Unit/detonated';
+import unitLeaderMet from './Rules/Unit/leader-met';
 import unitMoved from './Rules/Unit/moved';
 import City from '@civ-clone/core-city/City';
 import Dependencies from './lib/Dependencies';
@@ -41,6 +42,7 @@ export const register = (game: Game): void => {
     ...playerMayNegotiate(dependencies),
     ...playerTurnStart(dependencies, game.rng),
     ...proposalResolved(dependencies, game.rng),
+    ...unitLeaderMet(dependencies),
     ...unitDetonated(dependencies, (city: City): boolean =>
       game.cityImprovements
         .getByCity(city)
