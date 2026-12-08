@@ -26,9 +26,12 @@ export const getRules = (dependencies: Dependencies): Interaction[] => [
     new Effect((interaction: IInteraction, negotiation: Negotiation): void => {
       const meeting = knownMeeting(negotiation);
 
+      // Only an audience with the human leaves one (civd `AUDIENCE.C:219`): two computer players' meeting sets no such
+      //  flag.
       if (
         !(interaction instanceof Terminate) ||
         meeting === null ||
+        meeting.computer !== null ||
         !meeting.stance.sham ||
         activeDeclarations(dependencies, Peace, meeting.player, meeting.other)
           .length === 0 ||

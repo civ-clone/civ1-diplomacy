@@ -20,6 +20,7 @@ import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
 import Resolved from '@civ-clone/core-diplomacy/Rules/Proposal/Resolved';
 import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
+import { hasVendetta } from '@civ-clone/library-diplomacy/lib/holds';
 import Never from '@civ-clone/core-diplomacy/Expiries/Never';
 import { activeDeclarations } from '../../lib/declareWar';
 import { advancesLacked, give } from '@civ-clone/base-diplomacy/lib/knowledge';
@@ -116,9 +117,17 @@ export const getRules = (
             enemy
           ).forEach((peace) => peace.expire(resolution.by()));
 
-          dependencies.interactionRegistry.register(
-            new Vendetta(enemy, resolution.by(), new Never(), ruleRegistry)
-          );
+          if (
+            !hasVendetta(
+              enemy,
+              resolution.by(),
+              dependencies.interactionRegistry
+            )
+          ) {
+            dependencies.interactionRegistry.register(
+              new Vendetta(enemy, resolution.by(), new Never(), ruleRegistry)
+            );
+          }
 
           calm(proposal);
 
