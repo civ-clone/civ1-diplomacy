@@ -8,6 +8,7 @@ import playerTurnStart from './Rules/Player/turn-start';
 import proposalResolved from './Rules/Proposal/resolved';
 import unitDetonated from './Rules/Unit/detonated';
 import unitLeaderMet from './Rules/Unit/leader-met';
+import unitMeets from './Rules/Unit/meets';
 import unitMoved from './Rules/Unit/moved';
 import City from '@civ-clone/core-city/City';
 import Dependencies from './lib/Dependencies';
@@ -48,6 +49,7 @@ export const register = (game: Game): void => {
         .getByCity(city)
         .some((improvement): boolean => improvement instanceof SdiDefence)
     ),
+    ...unitMeets(dependencies),
     ...unitMoved(game.interactions, game.units)
   );
 };

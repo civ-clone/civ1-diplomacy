@@ -6,13 +6,16 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const MayNegotiate_1 = require("@civ-clone/library-diplomacy/Rules/Player/MayNegotiate");
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
 const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbarian");
+const holds_1 = require("@civ-clone/library-diplomacy/lib/holds");
 const isHuman_1 = require("@civ-clone/civ1-difficulty/isHuman");
 const mayNegotiate_1 = require("@civ-clone/library-diplomacy/lib/mayNegotiate");
 // How often players meet in v474.05:
 // - a computer player and the human, 16 turns after they last met, or 32 after a treaty was signed (OpenCivOne
 //  `Segment_2517.cs` L760-790 against `ContactPlayerCountdown`, which signing a treaty sets 16 turns ahead);
-// - two computer players at first contact, then about one turn in four while their units are next to each other
-//  (`(p1 + p2 + turn) & 3`, L810-819).
+// - two computer players at first contact, then on one turn in four, the same turns for the two all game (civd
+//  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' numbers, here their places
+//  in the player registry), and once in a turn however many of their units meet; never while either holds a Vendetta
+//  against the other, first contact included (civ-clone/web-renderer#1801).
 const getRules = (dependencies) => {
     const humanInvolved = (player, other) => (0, isHuman_1.default)(player, dependencies.clientRegistry) ||
         (0, isHuman_1.default)(other, dependencies.clientRegistry);
@@ -31,8 +34,17 @@ const getRules = (dependencies) => {
             return dependencies.turn.value() - last >= (treatySince ? 32 : 16);
         })),
         new MayNegotiate_1.default('civ1-diplomacy:player/may-negotiate/computer-players', new Criterion_1.default((player, other) => !humanInvolved(player, other)), new Effect_1.default((player, other) => {
+            if ((0, holds_1.default)(player, other, dependencies.interactionRegistry) ||
+                (0, holds_1.default)(other, player, dependencies.interactionRegistry)) {
+                return false;
+            }
             const last = (0, mayNegotiate_1.lastNegotiated)(player, other, dependencies.interactionRegistry);
-            return last === null || dependencies.turn.value() - last >= 4;
+            if (last === null) {
+                return true;
+            }
+            const turn = dependencies.turn.value(), players = dependencies.playerRegistry.entries();
+            return (last !== turn &&
+                (players.indexOf(player) + players.indexOf(other) + turn) % 4 === 0);
         })),
     ];
 };
