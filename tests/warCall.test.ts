@@ -18,6 +18,7 @@ import Resolution from '@civ-clone/core-diplomacy/Proposal/Resolution';
 import Unit from '@civ-clone/core-unit/Unit';
 import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
 import WarCall from '../Records/WarCall';
+import { civilizationNumber } from '../Rules/Player/may-negotiate';
 import { activeDeclarations } from '../lib/declareWar';
 import created from '../Rules/Interaction/created';
 import defeated from '../Rules/Unit/defeated';
@@ -33,24 +34,34 @@ import step from '../Rules/Negotiation/step';
 
 type Setup = ReturnType<typeof position>;
 
-// The caller (the first player, so civd's civilisation 1, whose turn of the 32 is the 4th), the person, and the
-//  caller's enemy, who is `enemy` strong to the caller's 2 (units' attack and defence). The person is at peace with
+// The caller's turn of the 32: its civilization, the fixture's first, is `Civilization0`.
+const callersTurn =
+  (civilizationNumber({
+    civilization: () => ({ sourceClass: () => ({ name: 'Civilization0' }) }),
+  } as unknown as Player) %
+    8) *
+  4;
+
+// The caller (the first player), the person, and the caller's enemy, who is `enemy` strong to the caller's 2 (units' attack and defence). The person is at peace with
 //  the enemy, and the caller has fought it.
 const war = (
   enemy: number,
   {
     gold = 350,
-    turn = 100,
+    offTurn = false,
     fight = true,
     peace = true,
-  }: { gold?: number; turn?: number; fight?: boolean; peace?: boolean } = {}
+  }: { gold?: number; offTurn?: boolean; fight?: boolean; peace?: boolean } = {}
 ): Setup => {
   const sides: Side[] = [
       { gold, units: [{ on: 0, attack: 1, defence: 1 }] },
       { human: true, gold: 10, units: [{ on: 1, attack: 1, defence: 1 }] },
       { units: [{ on: 2, attack: enemy - 1, defence: 1 }] },
     ],
-    setup = position(sides, { turn }),
+    // The caller's turn of the 32, in the fourth round of them, or the turn after.
+    setup = position(sides, {
+      turn: 96 + callersTurn + (offTurn ? 1 : 0),
+    }),
     [caller, person, foe] = setup.players;
 
   setup.ruleRegistry.register(
@@ -164,7 +175,7 @@ describe('a call to war', (): void => {
 
   it('asks nothing off its turn, against a weaker enemy, of a person it fought, or one at war with the enemy', (): void => {
     [
-      war(5, { turn: 101 }),
+      war(5, { offTurn: true }),
       war(2),
       war(5, { peace: false }),
       war(5, { fight: false }),
@@ -181,13 +192,11 @@ describe('a call to war', (): void => {
     expect(callToWar(setup.dependencies, caller)).eql([]);
   });
 
-  it('is never made by the person, nor by a computer player off its turn', (): void => {
+  it('is never made by the person', (): void => {
     const setup = war(5),
-      [, person, foe] = setup.players;
+      [, person] = setup.players;
 
     expect(callToWar(setup.dependencies, person)).eql([]);
-    // The enemy is civilisation 3, whose turn is the 12th of the 32.
-    expect(callToWar(setup.dependencies, foe)).eql([]);
   });
 
   it('drops a call still waiting at its next turn of the 32', (): void => {

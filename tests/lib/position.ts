@@ -133,11 +133,12 @@ export const position = (
       : [];
   };
 
-  // Every player has a leader the trait registry knows by its stand-in class.
-  players.forEach((player) =>
+  // Every player has a leader the trait registry knows by its stand-in class, and a civilization named for its place.
+  players.forEach((player, index) =>
     Object.assign(player, {
       civilization: () => ({
         leader: () => ({ sourceClass: () => player }),
+        sourceClass: () => ({ name: `Civilization${index}` }),
       }),
     })
   );

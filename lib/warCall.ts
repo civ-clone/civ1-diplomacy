@@ -7,6 +7,7 @@ import Player from '@civ-clone/core-player/Player';
 import WarCall from '../Records/WarCall';
 import { WarCallTerms } from '@civ-clone/base-diplomacy/lib/meetingSteps';
 import { activeDeclarations } from './declareWar';
+import { civilizationNumber } from '../Rules/Player/may-negotiate';
 import { diplomatAudience } from './audience';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
@@ -16,7 +17,7 @@ import { power } from '@civ-clone/base-diplomacy/lib/standing';
 //
 // Every battle marks the two players as having fought (`BATTLE.C` ~145: `treaties[a][d] |= 0x20` both ways), until a
 //  peace between them (`relation_set`, `DIPLOMAC.C` ~251), the end of an audience between them (`AUDIENCE.C` ~629),
-//  or the check below clears it. Once every 32 turns, on its own turn (`(turn_tick & 0x1f) == civ * 4`), a computer
+//  or the check below clears it. Once every 32 turns, on its own turn (`(turn_tick & 0x1f) == civ * 4`; `turnOf`), a computer
 //  player that has fought another the person is at peace with, and hasn't fought the person, asks the person to join
 //  its war on it: with gold if the enemy is more than twice as strong ("*HELPME", 50 for each 100 it holds, from 50 to
 //  500), or without if the enemy is stronger but no more than twice as strong ("*CRUSADE"). Accepted, the caller and
@@ -91,12 +92,10 @@ export const forgetFought = (
       dependencies.interactionRegistry.unregister(record)
     );
 
-// civd's civilisation number for a player: 1 to 7, in the order the players joined, barbarians (civd's 0) aside.
-const slotOf = (dependencies: Dependencies, player: Player): number =>
-  dependencies.playerRegistry
-    .entries()
-    .filter((entry: Player): boolean => !isBarbarian(entry))
-    .indexOf(player) + 1;
+// Which of the 32 turns is `player`'s: civd's civilisation number, 1 to 7, times four. A player's place in the
+//  registry moves as players before it are defeated, so a number that holds all game stands in for it
+//  (`civilizationNumber`, as the meeting turns use), taken modulo 8.
+const turnOf = (player: Player): number => (civilizationNumber(player) % 8) * 4;
 
 const human = (dependencies: Dependencies, player: Player): boolean =>
   isHuman(player, dependencies.clientRegistry);
@@ -132,13 +131,10 @@ export const callToWar = (
   dependencies: Dependencies,
   caller: Player
 ): Player[] => {
-  const slot = slotOf(dependencies, caller);
-
   if (
-    slot === 0 ||
     isBarbarian(caller) ||
     human(dependencies, caller) ||
-    dependencies.turn.value() % 32 !== (slot * 4) % 32
+    dependencies.turn.value() % 32 !== turnOf(caller)
   ) {
     return [];
   }
