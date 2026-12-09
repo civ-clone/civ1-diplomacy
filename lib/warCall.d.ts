@@ -43,6 +43,17 @@ export declare const warCallIn: (
   negotiation: Negotiation
 ) => WarCall | null;
 /**
+ * Whether `caller` has a call waiting for an audience with `person` that can still be made, as `warCallOf` would take
+ *  it up: what the audience the caller asked for (`civ1-diplomacy:audience-due`) is held for. A client asks this as it
+ *  holds that audience, so a call that has lapsed doesn't become an ordinary meeting off the clock. Not for a
+ *  Diplomat's audience, which the person asked for and which takes up no call. Changes nothing.
+ */
+export declare const callDue: (
+  dependencies: Dependencies,
+  caller: Player,
+  person: Player
+) => boolean;
+/**
  * The call `negotiation` is held for, if it's one: made before, or a call waiting for the leader's next audience with
  *  the person, which this one takes up. Not a Diplomat's audience, which the person asked for.
  */
