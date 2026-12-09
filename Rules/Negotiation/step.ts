@@ -12,6 +12,7 @@ import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import Player from '@civ-clone/core-player/Player';
 import Step from '@civ-clone/core-diplomacy/Rules/Negotiation/Step';
 import { diplomatAudience } from '../../lib/audience';
+import { mayDemand } from '../../lib/clock';
 import { meetingFor } from '../../lib/meeting';
 import { republican } from '../../lib/standing';
 import { takenBy } from '../../lib/exchanged';
@@ -19,13 +20,15 @@ import { takenBy } from '../../lib/exchanged';
 // v474.05's numbers (OpenCivOne `MeetWithKing.cs`): knowledge is offered while the computer player knows six advances
 //  or fewer, or isn't hostile (L664-822); v474.05 marks a demand made by setting the tribute to 999, so a tribute
 //  above 50 provokes war at peace (L1036-1453); gold goes in fifties; a refused peace is sweetened with an advance at
-//  fear 4, then with 2 × fear − 4 fifties (L1300-1453).
+//  fear 4, then with 2 × fear − 4 fifties (L1300-1453); and at a border meeting, a leader at peace that fears the
+//  person above 2 says nothing but the knowledge it swaps, with no welcome and no hand-over (civd `AUDIENCE.C` ~278; civ-clone/web-renderer#1797).
 export const stepNumbers: MeetingStepNumbers = {
   openKnowledge: 6,
   provokingTribute: 50,
   goldUnit: 50,
   advanceGiftFear: 4,
   goldGift: (fear: number): number => 2 * fear - 4,
+  quietFear: 2,
 };
 
 // A meeting between a computer player and another, as v474.05 holds one (OpenCivOne `MeetWithKing.cs`
@@ -68,6 +71,9 @@ export const getRules = (
       envoyAudience: (negotiation: Negotiation): boolean =>
         diplomatAudience(dependencies, negotiation),
       hasSenate: (player: Player): boolean => republican(dependencies, player),
+      // civd `AUDIENCE.C` ~536: the demand is greyed until 16 turns after the two last met (`lib/clock`).
+      mayDemand: (negotiation: Negotiation): boolean =>
+        mayDemand(dependencies, negotiation),
       // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
       overruled: (player: Player): boolean => republican(dependencies, player),
       // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its

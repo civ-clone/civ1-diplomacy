@@ -2,11 +2,11 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Dependencies from '../../lib/Dependencies';
 import Effect from '@civ-clone/core-rule/Effect';
 import MayNegotiate from '@civ-clone/library-diplomacy/Rules/Player/MayNegotiate';
-import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
 import isBarbarian from '@civ-clone/base-civilization-barbarian/isBarbarian';
 import hasVendetta from '@civ-clone/library-diplomacy/lib/holds';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import { lastMet } from '../../lib/clock';
 import { lastNegotiated } from '@civ-clone/library-diplomacy/lib/mayNegotiate';
 
 // A number for `player`'s civilization that holds all game, in place of v474.05's slot: a player's place in the player
@@ -19,8 +19,9 @@ export const civilizationNumber = (player: Player): number =>
   );
 
 // How often players meet in v474.05:
-// - a computer player and the human, 16 turns after they last met, or 32 after a treaty was signed (OpenCivOne
-//  `Segment_2517.cs` L760-790 against `ContactPlayerCountdown`, which signing a treaty sets 16 turns ahead);
+// - a computer player and the human, 16 turns after the clock their last meeting left, which is 32 after a peace
+//  made in it, re-accepted ones too (`lib/clock`; OpenCivOne `Segment_2517.cs` L760-790 against
+//  `ContactPlayerCountdown`; civ-clone/web-renderer#1797);
 // - two computer players at first contact, then on one turn in four, the same turns for the two all game (civd
 //  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' slots, here
 //  `civilizationNumber`), and once in a turn however many of their units meet; never while either holds a Vendetta
@@ -45,24 +46,9 @@ export const getRules = (dependencies: Dependencies): MayNegotiate[] => {
       'civ1-diplomacy:player/may-negotiate/with-the-human',
       new Criterion(humanInvolved),
       new Effect((player: Player, other: Player): boolean => {
-        const last = lastNegotiated(
-          player,
-          other,
-          dependencies.interactionRegistry
-        );
+        const clock = lastMet(dependencies, player, other);
 
-        if (last === null) {
-          return true;
-        }
-
-        const treatySince = dependencies.interactionRegistry
-          .getByPlayers(player, other)
-          .some(
-            (interaction) =>
-              interaction instanceof Peace && interaction.when() >= last
-          );
-
-        return dependencies.turn.value() - last >= (treatySince ? 32 : 16);
+        return clock === null || dependencies.turn.value() - clock >= 16;
       })
     ),
     new MayNegotiate(
