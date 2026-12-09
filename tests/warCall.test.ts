@@ -298,6 +298,38 @@ describe('a call to war', (): void => {
     setup.dependencies.turn.set(setup.dependencies.turn.value() + 1);
 
     expect(callDue(setup.dependencies, caller, person)).false;
+    expect(callDue(setup.dependencies, person, caller)).false;
+    // Asking changes nothing: the lapsed call is still there, and the answer the same.
+    expect(pendingCalls(setup.dependencies, caller, person)).length(1);
+    expect(callDue(setup.dependencies, caller, person)).false;
+  });
+
+  it('is not due once the two have fought, the person is at war with the enemy, or the enemy is the weaker', (): void => {
+    const lapse: ((setup: Setup) => void)[] = [
+      (setup) =>
+        markFought(setup.dependencies, setup.players[0], setup.players[1]),
+      (setup) =>
+        activeDeclarations(
+          setup.dependencies,
+          Peace,
+          setup.players[1],
+          setup.players[2]
+        ).forEach((peace) => peace.expire(setup.players[1])),
+      // The enemy's army gone.
+      (setup) =>
+        setup.dependencies.unitRegistry.getByPlayer(setup.players[2]).splice(0),
+    ];
+
+    lapse.forEach((change, index): void => {
+      const setup = war(5),
+        [caller, person] = setup.players;
+
+      callToWar(setup.dependencies, caller);
+      change(setup);
+
+      expect(callDue(setup.dependencies, caller, person), `lapse ${index}`)
+        .false;
+    });
   });
 
   it('is still made the turn after the check', async (): Promise<void> => {
