@@ -1,3 +1,4 @@
+import Turn from '@civ-clone/core-turn-based-game/Turn';
 import { Aggressive, Friendly } from '@civ-clone/civ1-civilization/Traits';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import Advance from '@civ-clone/core-science/Advance';
@@ -133,14 +134,20 @@ export const position = (
       : [];
   };
 
-  // Every player has a leader the trait registry knows by its stand-in class.
-  players.forEach((player) =>
+  // Every player has a leader the trait registry knows by its stand-in class, and a civilization named for its place.
+  players.forEach((player, index) =>
     Object.assign(player, {
       civilization: () => ({
         leader: () => ({ sourceClass: () => player }),
+        sourceClass: () => ({ name: `Civilization${index}` }),
       }),
     })
   );
+
+  // A Turn of its own, which interactions made with it take their turn from (`Interaction.when()`).
+  const clock = new Turn();
+
+  clock.set(turn);
 
   const dependencies = {
     cityRegistry: {
@@ -194,7 +201,7 @@ export const position = (
     traitRegistry: {
       getByLeader: (leader: unknown) => traits(leader as Player),
     },
-    turn: { value: () => turn },
+    turn: clock,
     unitRegistry: { getByPlayer: (player: Player) => units.get(player) ?? [] },
   } as unknown as Dependencies;
 

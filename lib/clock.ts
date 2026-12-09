@@ -4,6 +4,8 @@ import DemandTribute from '@civ-clone/library-diplomacy/Proposals/DemandTribute'
 import Dependencies from './Dependencies';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import JoinWar from '@civ-clone/library-diplomacy/Proposals/JoinWar';
+import JoinWarWithGift from '@civ-clone/library-diplomacy/Proposals/JoinWarWithGift';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import OfferPeace from '@civ-clone/library-diplomacy/Proposals/OfferPeace';
 import Player from '@civ-clone/core-player/Player';
@@ -15,13 +17,15 @@ import RestartsClock from '../Rules/Negotiation/RestartsClock';
 //
 //  - the meeting itself, the turn it's held (civd `AUDIENCE.C` ~78);
 //  - a peace made in it, accepted, re-accepted or signed by a senate, 16 turns on (`make_peace`, ~406);
-//  - tribute the person demanded and was paid, the turn it's held (~557).
+//  - tribute the person demanded and was paid, the turn it's held (~557);
+//  - a leader's call to war with no gold, accepted, 16 turns on (`DIPLOMAC.C` ~106; `lib/warCall`).
 //
 // The next meeting is due 16 turns after it (civd `DIPLOMAC.C` ~192), and the person may demand tribute in a meeting
 //  only 16 turns after it stood as the meeting began (~536; civ-clone/web-renderer#1790).
 //
 // A meeting writes its turn only where the `RestartsClock` rules say so: a Diplomat's audience doesn't, as in v474.05
-//  (~78: only `mode == 0`; civ-clone/web-renderer#1797), though a peace made in one, or tribute paid in one, does.
+//  (~78: only `mode == 0`; civ-clone/web-renderer#1797), though a peace made in one, or tribute paid in one, does; nor
+//  does a call to war (civ-clone/web-renderer#1788).
 //
 // `null` when the two haven't met, or hadn't before `before`.
 export const lastMet = (
@@ -55,7 +59,13 @@ export const lastMet = (
           if (action instanceof Accept) {
             const proposal = action.proposal();
 
-            if (proposal instanceof OfferPeace) {
+            // A crusade, a call to war with no gold (`lib/warCall`; civd `DIPLOMAC.C` ~106).
+            if (
+              proposal instanceof OfferPeace ||
+              (proposal instanceof JoinWar &&
+                !(proposal instanceof JoinWarWithGift) &&
+                proposal.by() === leader)
+            ) {
               return turn + 16;
             }
 

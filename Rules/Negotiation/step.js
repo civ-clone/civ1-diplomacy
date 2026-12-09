@@ -11,6 +11,7 @@ const clock_1 = require("../../lib/clock");
 const meeting_1 = require("../../lib/meeting");
 const standing_1 = require("../../lib/standing");
 const exchanged_1 = require("../../lib/exchanged");
+const warCall_1 = require("../../lib/warCall");
 // v474.05's numbers (OpenCivOne `MeetWithKing.cs`): knowledge is offered while the computer player knows six advances
 //  or fewer, or isn't hostile (L664-822); v474.05 marks a demand made by setting the tribute to 999, so a tribute
 //  above 50 provokes war at peace (L1036-1453); gold goes in fifties; a refused peace is sweetened with an advance at
@@ -58,6 +59,9 @@ const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(depe
     hasSenate: (player) => (0, standing_1.republican)(dependencies, player),
     // civd `AUDIENCE.C` ~536: the demand is greyed until 16 turns after the two last met (`lib/clock`).
     mayDemand: (negotiation) => (0, clock_1.mayDemand)(dependencies, negotiation),
+    // civd `DIPLOMAC.C` ~66-114: a leader's call to war, held for nothing else (`lib/warCall`,
+    //  civ-clone/web-renderer#1788).
+    warCall: (negotiation) => (0, warCall_1.warCallTerms)(dependencies, negotiation),
     // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
     overruled: (player) => (0, standing_1.republican)(dependencies, player),
     // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its

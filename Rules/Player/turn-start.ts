@@ -2,6 +2,8 @@ import Dependencies from '../../lib/Dependencies';
 import Effect from '@civ-clone/core-rule/Effect';
 import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
+import { Engine } from '@civ-clone/core-engine/Engine';
+import callToWar from '../../lib/warCall';
 import dropShamPeace from '@civ-clone/base-diplomacy/lib/shamPeace';
 
 // A computer player keeping a peace it means to break drops it, without a word, one turn in three (OpenCivOne
@@ -9,12 +11,23 @@ import dropShamPeace from '@civ-clone/base-diplomacy/lib/shamPeace';
 //  first, while the sham still marks it as one to end quietly (`Rules/Declaration/expired`).
 export const getRules = (
   dependencies: Dependencies,
-  random: () => number
+  random: () => number,
+  engine: Engine | null = null
 ): TurnStart[] => [
   new TurnStart(
     'civ1-diplomacy:player/turn-start/drop-sham-peace',
     new Effect((player: Player): void =>
       dropShamPeace(dependencies, player, random, 1 / 3)
+    )
+  ),
+  // On its turn of the 32, a computer player may call a person to join its war, and asks for an audience to say so
+  //  (`lib/warCall`; civd `DIPLOMAC.C` ~66; civ-clone/web-renderer#1788).
+  new TurnStart(
+    'civ1-diplomacy:player/turn-start/call-to-war',
+    new Effect((player: Player): void =>
+      callToWar(dependencies, player).forEach((person: Player): void => {
+        engine?.emit('civ1-diplomacy:audience-due', player, person);
+      })
     )
   ),
 ];

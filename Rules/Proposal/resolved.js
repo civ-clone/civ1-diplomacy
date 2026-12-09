@@ -11,6 +11,9 @@ const DemandTribute_1 = require("@civ-clone/library-diplomacy/Proposals/DemandTr
 const Dialogue_1 = require("@civ-clone/core-diplomacy/Negotiation/Dialogue");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const ExchangeKnowledge_1 = require("@civ-clone/library-diplomacy/Proposals/ExchangeKnowledge");
+const JoinWar_1 = require("@civ-clone/library-diplomacy/Proposals/JoinWar");
+const JoinWarWithGift_1 = require("@civ-clone/library-diplomacy/Proposals/JoinWarWithGift");
+const Gold_1 = require("@civ-clone/base-city-yield-gold/Gold");
 const OfferPeace_1 = require("@civ-clone/library-diplomacy/Proposals/OfferPeace");
 const OfferPeaceWithGift_1 = require("@civ-clone/library-diplomacy/Proposals/OfferPeaceWithGift");
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
@@ -21,6 +24,7 @@ const Never_1 = require("@civ-clone/core-diplomacy/Expiries/Never");
 const declareWar_2 = require("../../lib/declareWar");
 const knowledge_1 = require("@civ-clone/base-diplomacy/lib/knowledge");
 const meeting_1 = require("@civ-clone/base-diplomacy/lib/meeting");
+const warCall_1 = require("../../lib/warCall");
 const exchanged_1 = require("../../lib/exchanged");
 const withdraw_1 = require("../../lib/withdraw");
 // What each answer in a meeting does (`Rules/Negotiation/step`).
@@ -39,6 +43,30 @@ const getRules = (dependencies, random) => {
             // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
             //  offer is accepted, as in Civ1, even between two already at peace.
             (0, withdraw_1.withdrawOnPeace)(dependencies, proposal.by(), resolution.by());
+        })),
+        // The person answers a leader's call to war (`lib/warCall`; civd `DIPLOMAC.C` ~78-108,
+        //  civ-clone/web-renderer#1788): the two make peace, the person's peace with the leader's enemy ends, as a
+        //  cancelled treaty does (`accord`), and the enemy won't forget it. The leader pays any gold it offered, as much as
+        //  it has, and the person gets all of it.
+        new Resolved_1.default('civ1-diplomacy:proposal/resolved/join-war', new Criterion_1.default((resolution, proposal) => resolution instanceof Accept_1.default &&
+            proposal instanceof JoinWar_1.default &&
+            (0, warCall_1.warCallIn)(dependencies, (0, meeting_1.negotiationOf)(proposal)) !== null), new Effect_1.default(async (resolution, proposal) => {
+            const caller = proposal.by(), person = resolution.by(), enemy = proposal.against();
+            if (proposal instanceof JoinWarWithGift_1.default) {
+                const gold = proposal.gift().value(), treasury = dependencies.playerTreasuryRegistry.getByPlayerAndType(caller, Gold_1.default);
+                treasury.subtract(Math.min(gold, Math.max(treasury.value(), 0)));
+                dependencies.playerTreasuryRegistry
+                    .getByPlayerAndType(person, Gold_1.default)
+                    .add(gold);
+            }
+            // Only the relation changes (`relation_set`): the caller's units near the person's cities stay, as a peace
+            //  made in an audience would withdraw them (`make_peace`, `AUDIENCE.C` ~773-789).
+            (0, declareWar_1.makePeace)(dependencies, caller, person);
+            (0, warCall_1.forgetFought)(dependencies, caller, person);
+            (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, person, enemy).forEach((peace) => peace.expire(person));
+            if (!(0, holds_1.hasVendetta)(enemy, person, dependencies.interactionRegistry)) {
+                dependencies.interactionRegistry.register(new Vendetta_1.default(enemy, person, new Never_1.default(), ruleRegistry));
+            }
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/tribute', accepted(DemandTribute_1.default), new Effect_1.default(async (resolution, proposal) => {
             (0, knowledge_1.give)(dependencies, proposal.tribute(), resolution.by(), proposal.by());

@@ -9,6 +9,7 @@ import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
 import Terminate from '@civ-clone/core-diplomacy/Negotiation/Terminate';
 import { activeDeclarations } from '../../lib/declareWar';
 import { heldBy } from '@civ-clone/library-diplomacy/lib/holds';
+import { forgetFought, warCallIn } from '../../lib/warCall';
 import { knownMeeting } from '../../lib/meeting';
 
 export const getRules = (dependencies: Dependencies): Interaction[] => [
@@ -33,6 +34,7 @@ export const getRules = (dependencies: Dependencies): Interaction[] => [
         meeting === null ||
         meeting.computer !== null ||
         !meeting.stance.sham ||
+        warCallIn(dependencies, negotiation) !== null ||
         activeDeclarations(dependencies, Peace, meeting.player, meeting.other)
           .length === 0 ||
         heldBy(
@@ -53,6 +55,26 @@ export const getRules = (dependencies: Dependencies): Interaction[] => [
           dependencies.ruleRegistry
         )
       );
+    })
+  ),
+  // An audience with the person, at its end, clears what the two have fought, both ways (civd `AUDIENCE.C` ~629;
+  //  civ-clone/web-renderer#1788). Not a leader's call to war, which is held apart (`DIPLOMAC.C` ~66-114) and works
+  //  out no meeting.
+  new Interaction(
+    'civ1-diplomacy:negotiation/interaction/clears-fought',
+    new Effect((interaction: IInteraction, negotiation: Negotiation): void => {
+      const meeting = knownMeeting(negotiation);
+
+      if (
+        !(interaction instanceof Terminate) ||
+        meeting === null ||
+        meeting.computer !== null ||
+        warCallIn(dependencies, negotiation) !== null
+      ) {
+        return;
+      }
+
+      forgetFought(dependencies, meeting.player, meeting.other);
     })
   ),
 ];
