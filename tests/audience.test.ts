@@ -22,6 +22,8 @@ import leaderMet from '../Rules/Unit/leader-met';
 import { Bronze, Side, Wheel, position } from './lib/position';
 import resolved from '../Rules/Proposal/resolved';
 import step from '../Rules/Negotiation/step';
+import { lastMet } from '../lib/clock';
+import restartsClock from '../Rules/Negotiation/restarts-clock';
 
 // A Diplomat's "Meet with King" (civ-clone/web-renderer#1746): the meeting that follows the request is an audience.
 
@@ -144,6 +146,31 @@ describe('a Diplomat’s audience', (): void => {
     // Recorded, so that it's saved (#1797).
     expect(audienceRecordOf(setup.dependencies, first)).not.null;
     expect(audienceRecordOf(setup.dependencies, second)).null;
+  });
+
+  it('leaves the meeting clock as it was, asked for and held as in a game (#1797)', (): void => {
+    const setup = atPeace(),
+      [computer, person] = setup.players;
+
+    setup.ruleRegistry.register(...restartsClock(setup.dependencies));
+
+    // Never met before: `atPeace` has them meet once.
+    setup.interactionRegistry.unregister(
+      ...setup.interactionRegistry
+        .getByPlayers(computer, person)
+        .filter((interaction) => interaction instanceof Negotiation)
+    );
+
+    ask(setup, person, computer);
+
+    const held = new Negotiation(computer, person, setup.ruleRegistry);
+
+    expect(diplomatAudience(setup.dependencies, held)).true;
+
+    setup.interactionRegistry.register(held);
+
+    // Their first meeting, so there's no clock to leave: the leader may hail the person at once, as in v474.05.
+    expect(lastMet(setup.dependencies, computer, person)).null;
   });
 
   it('is known from its record, as in a game saved and loaded, with no request to take up (#1797)', (): void => {

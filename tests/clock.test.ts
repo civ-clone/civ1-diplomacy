@@ -193,4 +193,14 @@ describe('the clock a computer player and the person last met by', (): void => {
     audience(20);
     expect(lastMet(dependencies, computer, person)).to.equal(20);
   });
+
+  it('should stay unset after an audience as the first meeting, but for tribute paid in it (#1797)', (): void => {
+    const { audience, computer, dependencies, paid, person } = setUp();
+
+    audience(10);
+    expect(lastMet(dependencies, computer, person)).to.be.null;
+
+    audience(20, paid(person, 50));
+    expect(lastMet(dependencies, computer, person)).to.equal(20);
+  });
 });
