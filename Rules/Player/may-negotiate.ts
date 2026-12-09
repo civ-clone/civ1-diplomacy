@@ -9,12 +9,21 @@ import hasVendetta from '@civ-clone/library-diplomacy/lib/holds';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 import { lastNegotiated } from '@civ-clone/library-diplomacy/lib/mayNegotiate';
 
+// A number for `player`'s civilization that holds all game, in place of v474.05's slot: a player's place in the player
+//  registry would move as players before it are defeated. Only how the numbers of two players add up, four apart,
+//  matters: which turns in four they meet on.
+export const civilizationNumber = (player: Player): number =>
+  Array.from(player.civilization().sourceClass().name).reduce(
+    (sum, character) => sum + character.charCodeAt(0),
+    0
+  );
+
 // How often players meet in v474.05:
 // - a computer player and the human, 16 turns after they last met, or 32 after a treaty was signed (OpenCivOne
 //  `Segment_2517.cs` L760-790 against `ContactPlayerCountdown`, which signing a treaty sets 16 turns ahead);
 // - two computer players at first contact, then on one turn in four, the same turns for the two all game (civd
-//  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' numbers, here their places
-//  in the player registry), and once in a turn however many of their units meet; never while either holds a Vendetta
+//  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' slots, here
+//  `civilizationNumber`), and once in a turn however many of their units meet; never while either holds a Vendetta
 //  against the other, first contact included (civ-clone/web-renderer#1801).
 export const getRules = (dependencies: Dependencies): MayNegotiate[] => {
   const humanInvolved = (player: Player, other: Player): boolean =>
@@ -80,12 +89,13 @@ export const getRules = (dependencies: Dependencies): MayNegotiate[] => {
           return true;
         }
 
-        const turn = dependencies.turn.value(),
-          players = dependencies.playerRegistry.entries();
+        const turn = dependencies.turn.value();
 
         return (
           last !== turn &&
-          (players.indexOf(player) + players.indexOf(other) + turn) % 4 === 0
+          (civilizationNumber(player) + civilizationNumber(other) + turn) %
+            4 ===
+            0
         );
       })
     ),

@@ -13,7 +13,15 @@ import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
 import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
 import { expect } from 'chai';
 import mayNegotiate from '@civ-clone/library-diplomacy/lib/mayNegotiate';
-import mayNegotiateRules from '../Rules/Player/may-negotiate';
+import {
+  Babylonian,
+  Egyptian,
+  Greek,
+  Roman,
+} from '@civ-clone/civ1-civilization/Civilizations';
+import mayNegotiateRules, {
+  civilizationNumber,
+} from '../Rules/Player/may-negotiate';
 import meets from '../Rules/Unit/meets';
 import playersMet, {
   playersAdded,
@@ -111,7 +119,18 @@ describe('how often two computer players meet (civ-clone/web-renderer#1801)', ()
       interactionRegistry = new InteractionRegistry(),
       playerRegistry = new PlayerRegistry(),
       turn = new Turn(),
-      players = [0, 1, 2].map(() => new Player(ruleRegistry));
+      players = [
+        new Egyptian(),
+        new Roman(),
+        new Greek(),
+        new Babylonian(),
+      ].map((civilization) => {
+        const player = new Player(ruleRegistry);
+
+        player.setCivilization(civilization);
+
+        return player;
+      });
 
     playerRegistry.register(...players);
 
@@ -154,6 +173,7 @@ describe('how often two computer players meet (civ-clone/web-renderer#1801)', ()
       may,
       mayOn,
       meet,
+      playerRegistry,
       players,
       ruleRegistry,
       turn,
@@ -161,32 +181,50 @@ describe('how often two computer players meet (civ-clone/web-renderer#1801)', ()
   };
 
   it('should be at first contact, then on one turn in four, the same turns for the two all game', (): void => {
-    const { may, mayOn, meet, players, turn } = setUp(),
-      [a, b, c] = players;
+    const { may, mayOn, meet, playerRegistry, players, turn } = setUp(),
+      [first, a, b, c] = players,
+      // The turns from `from`, of the next `count`, on which `x` and `y` may meet after first contact.
+      expected = (x: Player, y: Player, from: number, count: number) =>
+        Array.from({ length: count }, (_, index) => from + index).filter(
+          (value) =>
+            (civilizationNumber(x) + civilizationNumber(y) + value) % 4 === 0
+        );
 
     expect(may(a, b)).to.be.true;
 
     meet(a, b);
 
-    // `a` and `b` are the registry's 0 and 1: the turns that leave 3 over when divided by 4.
-    expect(mayOn(a, b, 12)).to.eql([3, 7, 11]);
-    expect(turn.value()).to.equal(12);
+    const ab = expected(a, b, 0, 12);
+
+    expect(ab.length).to.equal(3);
+    expect(mayOn(a, b, 12)).to.eql(ab);
     // Asked either way round.
-    expect(mayOn(b, a, 4)).to.eql([15]);
+    expect(mayOn(b, a, 4)).to.eql(expected(a, b, 12, 4));
 
     meet(a, c);
+    // Not again on the turn they met.
+    turn.increment();
 
-    // `a` and `c` are 0 and 2: the turns that leave 2 over.
-    expect(mayOn(c, a, 8)).to.eql([18, 22]);
+    const ac = expected(a, c, turn.value(), 8);
+
+    expect(mayOn(c, a, 8)).to.eql(ac);
+
+    // The same turns once a player registered before them is out of the game.
+    playerRegistry.unregister(first);
+
+    const later = expected(a, b, turn.value(), 8);
+
+    expect(later.length).to.equal(2);
+    expect(mayOn(a, b, 8)).to.eql(later);
   });
 
   it('should be once in a turn, however many of their units meet', (): void => {
     const { may, meet, players, turn } = setUp(),
-      [a, b] = players;
+      [, a, b] = players;
 
     meet(a, b);
 
-    while (turn.value() % 4 !== 3) {
+    while (!may(a, b)) {
       turn.increment();
     }
 
@@ -200,7 +238,7 @@ describe('how often two computer players meet (civ-clone/web-renderer#1801)', ()
 
   it('should be never while either holds a Vendetta against the other, first contact included', (): void => {
     const { interactionRegistry, may, players, ruleRegistry } = setUp(),
-      [a, b, c] = players;
+      [, a, b, c] = players;
 
     interactionRegistry.register(
       new Vendetta(a, b, new Never(), ruleRegistry),

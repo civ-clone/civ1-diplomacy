@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.getRules = void 0;
+exports.getRules = exports.civilizationNumber = void 0;
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const Effect_1 = require("@civ-clone/core-rule/Effect");
 const MayNegotiate_1 = require("@civ-clone/library-diplomacy/Rules/Player/MayNegotiate");
@@ -9,12 +9,17 @@ const isBarbarian_1 = require("@civ-clone/base-civilization-barbarian/isBarbaria
 const holds_1 = require("@civ-clone/library-diplomacy/lib/holds");
 const isHuman_1 = require("@civ-clone/civ1-difficulty/isHuman");
 const mayNegotiate_1 = require("@civ-clone/library-diplomacy/lib/mayNegotiate");
+// A number for `player`'s civilization that holds all game, in place of v474.05's slot: a player's place in the player
+//  registry would move as players before it are defeated. Only how the numbers of two players add up, four apart,
+//  matters: which turns in four they meet on.
+const civilizationNumber = (player) => Array.from(player.civilization().sourceClass().name).reduce((sum, character) => sum + character.charCodeAt(0), 0);
+exports.civilizationNumber = civilizationNumber;
 // How often players meet in v474.05:
 // - a computer player and the human, 16 turns after they last met, or 32 after a treaty was signed (OpenCivOne
 //  `Segment_2517.cs` L760-790 against `ContactPlayerCountdown`, which signing a treaty sets 16 turns ahead);
 // - two computer players at first contact, then on one turn in four, the same turns for the two all game (civd
-//  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' numbers, here their places
-//  in the player registry), and once in a turn however many of their units meet; never while either holds a Vendetta
+//  `DIPLOMAC.C` `diplomacy_event`: `(a + b + turn_tick) & 3`, from the two civilizations' slots, here
+//  `civilizationNumber`), and once in a turn however many of their units meet; never while either holds a Vendetta
 //  against the other, first contact included (civ-clone/web-renderer#1801).
 const getRules = (dependencies) => {
     const humanInvolved = (player, other) => (0, isHuman_1.default)(player, dependencies.clientRegistry) ||
@@ -42,9 +47,11 @@ const getRules = (dependencies) => {
             if (last === null) {
                 return true;
             }
-            const turn = dependencies.turn.value(), players = dependencies.playerRegistry.entries();
+            const turn = dependencies.turn.value();
             return (last !== turn &&
-                (players.indexOf(player) + players.indexOf(other) + turn) % 4 === 0);
+                ((0, exports.civilizationNumber)(player) + (0, exports.civilizationNumber)(other) + turn) %
+                    4 ===
+                    0);
         })),
     ];
 };
