@@ -42,8 +42,9 @@ const callersTurn =
     8) *
   4;
 
-// The caller (the first player), the person, and the caller's enemy, who is `enemy` strong to the caller's 2 (units' attack and defence). The person is at peace with
-//  the enemy, and the caller has fought it.
+// The caller (the first player), the person, and the caller's enemy, who is `enemy` strong to the caller's 2 (units'
+//  attack and defence). The caller and the person have talked before, the person is at peace with the enemy, and the
+//  caller has fought it.
 const war = (
   enemy: number,
   {
@@ -51,17 +52,24 @@ const war = (
     offTurn = false,
     fight = true,
     peace = true,
-  }: { gold?: number; offTurn?: boolean; fight?: boolean; peace?: boolean } = {}
+    talked = true,
+    turn = 96 + callersTurn + (offTurn ? 1 : 0),
+  }: {
+    gold?: number;
+    offTurn?: boolean;
+    fight?: boolean;
+    peace?: boolean;
+    talked?: boolean;
+    turn?: number;
+  } = {}
 ): Setup => {
   const sides: Side[] = [
       { gold, units: [{ on: 0, attack: 1, defence: 1 }] },
       { human: true, gold: 10, units: [{ on: 1, attack: 1, defence: 1 }] },
       { units: [{ on: 2, attack: enemy - 1, defence: 1 }] },
     ],
-    // The caller's turn of the 32, in the fourth round of them, or the turn after.
-    setup = position(sides, {
-      turn: 96 + callersTurn + (offTurn ? 1 : 0),
-    }),
+    // By default the caller's turn of the 32, in the fourth round of them, or the turn after.
+    setup = position(sides, { turn }),
     [caller, person, foe] = setup.players;
 
   setup.ruleRegistry.register(
@@ -72,6 +80,12 @@ const war = (
     ...created(setup.dependencies),
     ...defeated(setup.dependencies)
   );
+
+  if (talked) {
+    setup.interactionRegistry.register(
+      new Negotiation(caller, person, setup.ruleRegistry)
+    );
+  }
 
   if (peace) {
     setup.interactionRegistry.register(
@@ -192,27 +206,95 @@ describe('a call to war', (): void => {
     expect(callToWar(setup.dependencies, caller)).eql([]);
   });
 
-  it('is never made by the person', (): void => {
-    const setup = war(5),
-      [, person] = setup.players;
+  it('is never made by the person, even on its own turn of the 32', (): void => {
+    const personsTurn =
+        (civilizationNumber({
+          civilization: () => ({
+            sourceClass: () => ({ name: 'Civilization1' }),
+          }),
+        } as unknown as Player) %
+          8) *
+        4,
+      setup = war(5, { turn: 96 + personsTurn }),
+      [caller, person] = setup.players;
+
+    // The person has fought an enemy of its own that the caller is at peace with, and is the weaker: a computer
+    //  player would call.
+    markFought(setup.dependencies, person, caller);
 
     expect(callToWar(setup.dependencies, person)).eql([]);
   });
 
+  it('is not made to a person the caller has never talked to', (): void => {
+    const setup = war(5, { talked: false }),
+      [caller] = setup.players;
+
+    expect(callToWar(setup.dependencies, caller)).eql([]);
+    expect(calls(setup)).eql([]);
+  });
+
   it('drops a call still waiting at its next turn of the 32', (): void => {
+    const setup = war(5),
+      [caller, , foe] = setup.players;
+
+    callToWar(setup.dependencies, caller);
+
+    const [first] = calls(setup);
+
+    setup.dependencies.turn.set(setup.dependencies.turn.value() + 32);
+    markFought(setup.dependencies, caller, foe);
+    callToWar(setup.dependencies, caller);
+
+    expect(calls(setup)).length(1);
+    expect(calls(setup)).not.include(first);
+  });
+
+  it('is not made more than a turn after the check, and dropped', async (): Promise<void> => {
     const setup = war(5),
       [caller] = setup.players;
 
     callToWar(setup.dependencies, caller);
-    // Nothing fought since: no new call, and the old one goes.
-    callToWar(setup.dependencies, caller);
+    setup.dependencies.turn.set(setup.dependencies.turn.value() + 2);
 
+    const { log, negotiation } = await audience(setup, true, true);
+
+    expect(log).not.include('JoinWarWithGift');
+    expect(warCallIn(setup.dependencies, negotiation)).equal(null);
     expect(calls(setup)).eql([]);
+  });
+
+  it('is not made once its terms no longer hold, and dropped', async (): Promise<void> => {
+    const setup = war(5),
+      [caller, person, foe] = setup.players;
+
+    callToWar(setup.dependencies, caller);
+    // The person has gone to war with the enemy in the meantime.
+    activeDeclarations(setup.dependencies, Peace, person, foe).forEach(
+      (peace) => peace.expire(person)
+    );
+
+    const { log } = await audience(setup, true, true);
+
+    expect(log).not.include('JoinWarWithGift');
+    expect(calls(setup)).eql([]);
+  });
+
+  it('is still made the turn after the check', async (): Promise<void> => {
+    const setup = war(5),
+      [caller] = setup.players;
+
+    callToWar(setup.dependencies, caller);
+    setup.dependencies.turn.set(setup.dependencies.turn.value() + 1);
+
+    const { log } = await audience(setup, true, true);
+
+    expect(log).include('JoinWarWithGift');
   });
 
   it('is answered in the audience it waits for: peace with the caller, the enemy at war with a grudge, the gold paid', async (): Promise<void> => {
     const setup = war(5),
-      [caller, person, foe] = setup.players;
+      [caller, person, foe] = setup.players,
+      clock = lastMet(setup.dependencies, caller, person);
 
     callToWar(setup.dependencies, caller);
 
@@ -237,7 +319,7 @@ describe('a call to war', (): void => {
     expect(setup.gold.get(caller)).equal(200);
     expect(setup.gold.get(person)).equal(160);
     // The call is held apart from the meetings: it doesn't set the clock.
-    expect(lastMet(setup.dependencies, caller, person)).equal(null);
+    expect(lastMet(setup.dependencies, caller, person)).equal(clock);
   });
 
   it('pays what the caller has, and no more', async (): Promise<void> => {

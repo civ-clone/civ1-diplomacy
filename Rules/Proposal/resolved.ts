@@ -117,8 +117,9 @@ export const getRules = (
               .add(gold);
           }
 
+          // Only the relation changes (`relation_set`): the caller's units near the person's cities stay, as a peace
+          //  made in an audience would withdraw them (`make_peace`, `AUDIENCE.C` ~773-789).
           makePeace(dependencies, caller, person);
-          withdrawOnPeace(dependencies, caller, person);
           forgetFought(dependencies, caller, person);
 
           activeDeclarations(dependencies, Peace, person, enemy).forEach(

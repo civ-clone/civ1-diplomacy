@@ -27,6 +27,10 @@ import { power } from '@civ-clone/base-diplomacy/lib/standing';
 //
 // civd can ask about each enemy in turn; the person's client hears a leader once at each hand-over, so the first is
 //  asked.
+//
+// civd makes the call in an audience there and then. Here it waits for the person's next hand-over, so the caller only
+//  calls a person it has talked to before, and a call is only made while its terms still hold, no more than a turn
+//  after the check (`stillHolds`): otherwise it is dropped.
 
 /** Whether `fighter` has fought `foe` since it was last cleared. */
 export const fought = (
@@ -100,6 +104,16 @@ const turnOf = (player: Player): number => (civilizationNumber(player) % 8) * 4;
 const human = (dependencies: Dependencies, player: Player): boolean =>
   isHuman(player, dependencies.clientRegistry);
 
+// Whether the two have held talks before: a call is never their first contact.
+const talkedBefore = (
+  dependencies: Dependencies,
+  caller: Player,
+  person: Player
+): boolean =>
+  dependencies.interactionRegistry
+    .getByPlayers(caller, person)
+    .some((interaction): boolean => interaction instanceof Negotiation);
+
 const atPeace = (
   dependencies: Dependencies,
   player: Player,
@@ -152,7 +166,9 @@ export const callToWar = (
     called = players
       .filter(
         (person: Player): boolean =>
-          human(dependencies, person) && !fought(dependencies, caller, person)
+          human(dependencies, person) &&
+          !fought(dependencies, caller, person) &&
+          talkedBefore(dependencies, caller, person)
       )
       .filter((person: Player): boolean => {
         const enemy = players.find(
@@ -226,6 +242,14 @@ export const warCallIn = (
   return call;
 };
 
+// Whether a waiting call can still be made: no more than a turn after the check, the caller still hasn't fought the
+//  person, who is still at peace with the enemy, and the enemy is still the stronger.
+const stillHolds = (dependencies: Dependencies, call: WarCall): boolean =>
+  dependencies.turn.value() - call.when() <= 1 &&
+  !fought(dependencies, call.caller(), call.person()) &&
+  atPeace(dependencies, call.person(), call.against()) &&
+  power(dependencies, call.against()) > power(dependencies, call.caller());
+
 /**
  * The call `negotiation` is held for, if it's one: made before, or a call waiting for the leader's next audience with
  *  the person, which this one takes up. Not a Diplomat's audience, which the person asked for.
@@ -244,6 +268,12 @@ export const warCallOf = (
     [waiting] = pendingCalls(dependencies, caller, person);
 
   if (waiting === undefined || diplomatAudience(dependencies, negotiation)) {
+    return null;
+  }
+
+  if (!stillHolds(dependencies, waiting)) {
+    dependencies.interactionRegistry.unregister(waiting);
+
     return null;
   }
 

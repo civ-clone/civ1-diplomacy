@@ -59,8 +59,9 @@ const getRules = (dependencies, random) => {
                     .getByPlayerAndType(person, Gold_1.default)
                     .add(gold);
             }
+            // Only the relation changes (`relation_set`): the caller's units near the person's cities stay, as a peace
+            //  made in an audience would withdraw them (`make_peace`, `AUDIENCE.C` ~773-789).
             (0, declareWar_1.makePeace)(dependencies, caller, person);
-            (0, withdraw_1.withdrawOnPeace)(dependencies, caller, person);
             (0, warCall_1.forgetFought)(dependencies, caller, person);
             (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, person, enemy).forEach((peace) => peace.expire(person));
             if (!(0, holds_1.hasVendetta)(enemy, person, dependencies.interactionRegistry)) {

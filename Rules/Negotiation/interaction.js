@@ -23,6 +23,7 @@ const getRules = (dependencies) => [
             meeting === null ||
             meeting.computer !== null ||
             !meeting.stance.sham ||
+            (0, warCall_1.warCallIn)(dependencies, negotiation) !== null ||
             (0, declareWar_1.activeDeclarations)(dependencies, Peace_1.default, meeting.player, meeting.other)
                 .length === 0 ||
             (0, holds_1.heldBy)(ShamPeace_1.default, meeting.player, meeting.other, dependencies.interactionRegistry) !== null) {
@@ -37,7 +38,8 @@ const getRules = (dependencies) => [
         const meeting = (0, meeting_1.knownMeeting)(negotiation);
         if (!(interaction instanceof Terminate_1.default) ||
             meeting === null ||
-            meeting.computer !== null) {
+            meeting.computer !== null ||
+            (0, warCall_1.warCallIn)(dependencies, negotiation) !== null) {
             return;
         }
         (0, warCall_1.forgetFought)(dependencies, meeting.player, meeting.other);

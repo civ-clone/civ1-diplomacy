@@ -9,7 +9,7 @@ import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
 import Terminate from '@civ-clone/core-diplomacy/Negotiation/Terminate';
 import { activeDeclarations } from '../../lib/declareWar';
 import { heldBy } from '@civ-clone/library-diplomacy/lib/holds';
-import { forgetFought } from '../../lib/warCall';
+import { forgetFought, warCallIn } from '../../lib/warCall';
 import { knownMeeting } from '../../lib/meeting';
 
 export const getRules = (dependencies: Dependencies): Interaction[] => [
@@ -34,6 +34,7 @@ export const getRules = (dependencies: Dependencies): Interaction[] => [
         meeting === null ||
         meeting.computer !== null ||
         !meeting.stance.sham ||
+        warCallIn(dependencies, negotiation) !== null ||
         activeDeclarations(dependencies, Peace, meeting.player, meeting.other)
           .length === 0 ||
         heldBy(
@@ -67,7 +68,8 @@ export const getRules = (dependencies: Dependencies): Interaction[] => [
       if (
         !(interaction instanceof Terminate) ||
         meeting === null ||
-        meeting.computer !== null
+        meeting.computer !== null ||
+        warCallIn(dependencies, negotiation) !== null
       ) {
         return;
       }
