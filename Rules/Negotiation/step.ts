@@ -21,7 +21,7 @@ import { takenBy } from '../../lib/exchanged';
 //  or fewer, or isn't hostile (L664-822); v474.05 marks a demand made by setting the tribute to 999, so a tribute
 //  above 50 provokes war at peace (L1036-1453); gold goes in fifties; a refused peace is sweetened with an advance at
 //  fear 4, then with 2 × fear − 4 fifties (L1300-1453); and at a border meeting, a leader at peace that fears the
-//  person above 2 says no more once the knowledge is swapped (civd `AUDIENCE.C` ~278; civ-clone/web-renderer#1797).
+//  person above 2 ends it once the knowledge is swapped, with no hand-over (civd `AUDIENCE.C` ~278; civ-clone/web-renderer#1797).
 export const stepNumbers: MeetingStepNumbers = {
   openKnowledge: 6,
   provokingTribute: 50,

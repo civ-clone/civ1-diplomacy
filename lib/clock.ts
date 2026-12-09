@@ -33,7 +33,9 @@ export const lastMet = (
       .filter(
         (interaction): interaction is Negotiation =>
           interaction instanceof Negotiation
-      ),
+      )
+      // In the order they were held: a stable sort keeps a turn's meetings in the order they were registered.
+      .sort((a: Negotiation, b: Negotiation): number => a.when() - b.when()),
     until =
       before === null ? negotiations.length : negotiations.indexOf(before);
 
