@@ -1,7 +1,7 @@
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Dependencies from '../../lib/Dependencies';
 import Effect from '@civ-clone/core-rule/Effect';
-import { audienceRecordOf } from '../../lib/audience';
+import { wasAudience } from '../../lib/audience';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import { RESTARTS_CLOCK_RULE } from '../../RuleIds';
 import RestartsClock from './RestartsClock';
@@ -12,9 +12,8 @@ import RestartsClock from './RestartsClock';
 export const getRules = (dependencies: Dependencies): RestartsClock[] => [
   new RestartsClock(
     RESTARTS_CLOCK_RULE,
-    new Criterion(
-      (negotiation: Negotiation): boolean =>
-        audienceRecordOf(dependencies, negotiation) !== null
+    new Criterion((negotiation: Negotiation): boolean =>
+      wasAudience(dependencies, negotiation)
     ),
     new Effect((): boolean => false)
   ),
