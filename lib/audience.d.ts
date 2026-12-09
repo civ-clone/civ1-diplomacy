@@ -16,6 +16,15 @@ export declare const diplomatAudience: (
   dependencies: Dependencies,
   negotiation: Negotiation
 ) => boolean;
+/**
+ * Whether `negotiation`, a meeting held and registered, was a Diplomat's audience, as its record says. Kept once known:
+ *  the record is registered as the meeting begins, before the meeting itself, and never removed, so the answer for a
+ *  meeting in the history doesn't change, and the meeting clock needn't search for it again each time it's worked out.
+ */
+export declare const wasAudience: (
+  dependencies: Dependencies,
+  negotiation: Negotiation
+) => boolean;
 /** The record that `negotiation` was a Diplomat's audience, if it was one. */
 export declare const audienceRecordOf: (
   dependencies: Dependencies,

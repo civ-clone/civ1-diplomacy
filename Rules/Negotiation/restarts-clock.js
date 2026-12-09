@@ -10,7 +10,7 @@ const RestartsClock_1 = require("./RestartsClock");
 //  `if (mode == 0) last_met_turn[civ] = turn_tick;`; civ-clone/web-renderer#1797). A peace made in an audience, or
 //  tribute paid in one, still sets it.
 const getRules = (dependencies) => [
-    new RestartsClock_1.default(RuleIds_1.RESTARTS_CLOCK_RULE, new Criterion_1.default((negotiation) => (0, audience_1.audienceRecordOf)(dependencies, negotiation) !== null), new Effect_1.default(() => false)),
+    new RestartsClock_1.default(RuleIds_1.RESTARTS_CLOCK_RULE, new Criterion_1.default((negotiation) => (0, audience_1.wasAudience)(dependencies, negotiation)), new Effect_1.default(() => false)),
 ];
 exports.getRules = getRules;
 exports.default = exports.getRules;
