@@ -1,0 +1,91 @@
+import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
+import Acknowledge from '@civ-clone/core-diplomacy/Proposal/Acknowledge';
+import DemandTribute from '@civ-clone/library-diplomacy/Proposals/DemandTribute';
+import Dependencies from './Dependencies';
+import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
+import Gold from '@civ-clone/base-city-yield-gold/Gold';
+import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
+import OfferPeace from '@civ-clone/library-diplomacy/Proposals/OfferPeace';
+import Player from '@civ-clone/core-player/Player';
+
+// v474.05's `last_met_turn` for a computer player and the person it meets (civd `GLOBALS.C`), worked out from the two
+//  players' meetings so that nothing more need be saved. Each meeting writes it, in the order things happen in it:
+//
+//  - the meeting itself, the turn it's held (civd `AUDIENCE.C` ~78);
+//  - a peace made in it, accepted, re-accepted or signed by a senate, 16 turns on (`make_peace`, ~406);
+//  - tribute the person demanded and was paid, the turn it's held (~557).
+//
+// The next meeting is due 16 turns after it (civd `DIPLOMAC.C` ~192), and the person may demand tribute in a meeting
+//  only 16 turns after it stood as the meeting began (~536; civ-clone/web-renderer#1790).
+//
+// A Diplomat's audience writes it here as a meeting at a border does, though v474.05 has only a border meeting write
+//  it (civ-clone/web-renderer#1797): which meetings were audiences isn't saved.
+//
+// `null` when the two haven't met, or hadn't before `before`.
+export const lastMet = (
+  dependencies: Dependencies,
+  player: Player,
+  other: Player,
+  before: Negotiation | null = null
+): number | null => {
+  const negotiations = dependencies.interactionRegistry
+      .getByPlayers(player, other)
+      .filter(
+        (interaction): interaction is Negotiation =>
+          interaction instanceof Negotiation
+      ),
+    until =
+      before === null ? negotiations.length : negotiations.indexOf(before);
+
+  return negotiations
+    .slice(0, until === -1 ? negotiations.length : until)
+    .reduce((clock: number | null, negotiation: Negotiation): number => {
+      const turn = negotiation.when(),
+        [leader] = negotiation.players();
+
+      return negotiation
+        .interactions()
+        .reduce((clock: number, action): number => {
+          if (action instanceof Accept) {
+            const proposal = action.proposal();
+
+            if (proposal instanceof OfferPeace) {
+              return turn + 16;
+            }
+
+            if (
+              proposal instanceof DemandTribute &&
+              proposal.by() !== leader &&
+              proposal.tribute() instanceof Gold &&
+              (proposal.tribute() as Gold).value() > 0
+            ) {
+              return turn;
+            }
+          }
+
+          if (
+            action instanceof Acknowledge &&
+            action.proposal() instanceof Dialogue &&
+            (action.proposal() as Dialogue).key() === 'overruled'
+          ) {
+            return turn + 16;
+          }
+
+          return clock;
+        }, turn);
+    }, null);
+};
+
+// Whether the person may demand tribute in `negotiation`, 16 turns after the clock stood as it began; before the two
+//  have met, after v474.05's -1, from the 16th turn (civ-clone/web-renderer#1790).
+export const mayDemand = (
+  dependencies: Dependencies,
+  negotiation: Negotiation
+): boolean => {
+  const [player, other] = negotiation.players(),
+    clock = lastMet(dependencies, player, other, negotiation) ?? 0;
+
+  return dependencies.turn.value() - clock >= 16;
+};
+
+export default lastMet;

@@ -376,6 +376,40 @@ describe('meeting', (): void => {
     expect(setup.gold.get(setup.players[1])).equal(100);
   });
 
+  it('offers no demand within 16 turns of the last meeting (web-renderer#1790)', async (): Promise<void> => {
+    // At peace and afraid (fear 2), with $200, as above, but the two met ten turns ago.
+    const setup = position([
+      { gold: 200, cities: [0, 0], units: [{ on: 0, attack: 1, defence: 2 }] },
+      { human: true, units: [{ on: 0, attack: 4, defence: 1 }] },
+    ]);
+
+    setup.interactionRegistry.register(
+      new Peace(
+        setup.players[0],
+        setup.players[1],
+        new Never(),
+        setup.ruleRegistry
+      ),
+      Object.assign(Object.create(Negotiation.prototype), {
+        players: () => setup.players,
+        when: () => 90,
+        interactions: () => [],
+      })
+    );
+
+    const offered: string[][] = [],
+      { log } = await meet(setup, (steps: IAction[]): IAction => {
+        offered.push(steps.map((step) => step.constructor.name));
+
+        return pick(DemandTribute, Accept)(steps);
+      });
+
+    expect(log).include('Dialogue:handover');
+    expect(offered[offered.length - 1]).eql(['Terminate']);
+    expect(log).not.include('DemandTribute');
+    expect(setup.gold.get(setup.players[1])).equal(0);
+  });
+
   it('offers what it knows for what the other knows, and says what it took (#453)', async (): Promise<void> => {
     const setup = position([
         { advances: [Bronze, Wheel], cities: [0] },
