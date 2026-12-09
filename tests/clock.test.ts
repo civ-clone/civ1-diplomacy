@@ -14,6 +14,9 @@ import { expect } from 'chai';
 import { lastMet, mayDemand } from '../lib/clock';
 import mayNegotiate from '@civ-clone/library-diplomacy/lib/mayNegotiate';
 import mayNegotiateRules from '../Rules/Player/may-negotiate';
+import DiplomatAudience from '../Records/DiplomatAudience';
+import restartsClockRules from '../Rules/Negotiation/restarts-clock';
+import { RESTARTS_CLOCK_RULE } from '../RuleIds';
 
 // v474.05's `last_met_turn` (civ-clone/web-renderer#1790, #1797).
 describe('the clock a computer player and the person last met by', (): void => {
@@ -31,10 +34,14 @@ describe('the clock a computer player and the person last met by', (): void => {
         },
         interactionRegistry,
         playerRegistry: new PlayerRegistry(),
+        ruleRegistry,
         turn,
       } as any;
 
-    ruleRegistry.register(...mayNegotiateRules(dependencies));
+    ruleRegistry.register(
+      ...mayNegotiateRules(dependencies),
+      ...restartsClockRules(dependencies)
+    );
 
     // A meeting held on `when`, in which these were said (stand-ins: a `Negotiation` takes its turn from the game's).
     const meet = (when: number, ...interactions: object[]): Negotiation => {
@@ -76,10 +83,23 @@ describe('the clock a computer player and the person last met by', (): void => {
         mayNegotiate(computer, person, ruleRegistry, interactionRegistry, turn),
       at = (value: number): void => turn.set(value);
 
+    // The meeting held on `when` was a Diplomat's audience.
+    const audience = (when: number, ...interactions: object[]): Negotiation => {
+      const negotiation = meet(when, ...interactions);
+
+      interactionRegistry.register(
+        new DiplomatAudience(computer, person, negotiation, ruleRegistry, turn)
+      );
+
+      return negotiation;
+    };
+
     return {
       at,
+      audience,
       computer,
       dependencies,
+      ruleRegistry,
       may,
       meet,
       overruled,
@@ -149,5 +169,38 @@ describe('the clock a computer player and the person last met by', (): void => {
     // Each meeting since restarts it: 71, then 87.
     expect(mayDemand(dependencies, meet(87))).to.be.true;
     expect(mayDemand(dependencies, meet(102))).to.be.false;
+  });
+
+  it('should be left as it was by a Diplomat’s audience, but for a peace made in it (#1797)', (): void => {
+    const { audience, computer, dependencies, meet, peace, person } = setUp();
+
+    meet(10);
+    audience(20);
+    expect(lastMet(dependencies, computer, person)).to.equal(10);
+
+    audience(30, peace());
+    expect(lastMet(dependencies, computer, person)).to.equal(46);
+  });
+
+  it('should be set by an audience too where the rule is superseded', (): void => {
+    const { audience, computer, dependencies, meet, person, ruleRegistry } =
+      setUp();
+
+    // As a rule set superseding it does.
+    ruleRegistry.disableById(RESTARTS_CLOCK_RULE);
+
+    meet(10);
+    audience(20);
+    expect(lastMet(dependencies, computer, person)).to.equal(20);
+  });
+
+  it('should stay unset after an audience as the first meeting, but for tribute paid in it (#1797)', (): void => {
+    const { audience, computer, dependencies, paid, person } = setUp();
+
+    audience(10);
+    expect(lastMet(dependencies, computer, person)).to.be.null;
+
+    audience(20, paid(person, 50));
+    expect(lastMet(dependencies, computer, person)).to.equal(20);
   });
 });

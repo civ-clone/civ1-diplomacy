@@ -1,6 +1,7 @@
 import cityCaptured from './Rules/City/captured';
 import declarationExpired from './Rules/Declaration/expired';
 import negotiationInteraction from './Rules/Negotiation/interaction';
+import negotiationRestartsClock from './Rules/Negotiation/restarts-clock';
 import negotiationStep from './Rules/Negotiation/step';
 import playerGovernmentChanged from './Rules/Player/government-changed';
 import playerMayNegotiate from './Rules/Player/may-negotiate';
@@ -38,6 +39,7 @@ export const register = (game: Game): void => {
     ...cityCaptured(game.interactions),
     ...declarationExpired(game.engine, game.interactions),
     ...negotiationInteraction(dependencies),
+    ...negotiationRestartsClock(dependencies),
     ...negotiationStep(dependencies, game.rng),
     ...playerGovernmentChanged(dependencies),
     ...playerMayNegotiate(dependencies),

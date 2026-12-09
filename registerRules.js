@@ -4,6 +4,7 @@ exports.register = exports.dependenciesOf = void 0;
 const captured_1 = require("./Rules/City/captured");
 const expired_1 = require("./Rules/Declaration/expired");
 const interaction_1 = require("./Rules/Negotiation/interaction");
+const restarts_clock_1 = require("./Rules/Negotiation/restarts-clock");
 const step_1 = require("./Rules/Negotiation/step");
 const government_changed_1 = require("./Rules/Player/government-changed");
 const may_negotiate_1 = require("./Rules/Player/may-negotiate");
@@ -33,7 +34,7 @@ const dependenciesOf = (game) => ({
 exports.dependenciesOf = dependenciesOf;
 const register = (game) => {
     const dependencies = (0, exports.dependenciesOf)(game);
-    game.rules.register(...(0, captured_1.default)(game.interactions), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, interaction_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
+    game.rules.register(...(0, captured_1.default)(game.interactions), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, interaction_1.default)(dependencies), ...(0, restarts_clock_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, meets_1.default)(dependencies), ...(0, moved_1.default)(game.interactions, game.units));
 };
