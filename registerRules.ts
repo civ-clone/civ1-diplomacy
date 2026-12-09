@@ -7,6 +7,8 @@ import playerGovernmentChanged from './Rules/Player/government-changed';
 import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
 import proposalResolved from './Rules/Proposal/resolved';
+import interactionCreated from './Rules/Interaction/created';
+import unitDefeated from './Rules/Unit/defeated';
 import unitDetonated from './Rules/Unit/detonated';
 import unitLeaderMet from './Rules/Unit/leader-met';
 import unitMeets from './Rules/Unit/meets';
@@ -38,13 +40,15 @@ export const register = (game: Game): void => {
   game.rules.register(
     ...cityCaptured(game.interactions),
     ...declarationExpired(game.engine, game.interactions),
+    ...interactionCreated(dependencies),
     ...negotiationInteraction(dependencies),
     ...negotiationRestartsClock(dependencies),
     ...negotiationStep(dependencies, game.rng),
     ...playerGovernmentChanged(dependencies),
     ...playerMayNegotiate(dependencies),
-    ...playerTurnStart(dependencies, game.rng),
+    ...playerTurnStart(dependencies, game.rng, game.engine),
     ...proposalResolved(dependencies, game.rng),
+    ...unitDefeated(dependencies),
     ...unitLeaderMet(dependencies),
     ...unitDetonated(dependencies, (city: City): boolean =>
       game.cityImprovements

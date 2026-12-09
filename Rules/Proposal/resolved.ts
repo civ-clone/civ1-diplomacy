@@ -10,6 +10,8 @@ import Dependencies from '../../lib/Dependencies';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
 import Effect from '@civ-clone/core-rule/Effect';
 import ExchangeKnowledge from '@civ-clone/library-diplomacy/Proposals/ExchangeKnowledge';
+import JoinWar from '@civ-clone/library-diplomacy/Proposals/JoinWar';
+import JoinWarWithGift from '@civ-clone/library-diplomacy/Proposals/JoinWarWithGift';
 import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import { IProposal } from '@civ-clone/core-diplomacy/Negotiation/Proposal';
 import { IResolution } from '@civ-clone/core-diplomacy/Proposal/Resolution';
@@ -29,6 +31,7 @@ import {
   knownMeeting,
   negotiationOf,
 } from '@civ-clone/base-diplomacy/lib/meeting';
+import { forgetFought, warCallIn } from '../../lib/warCall';
 import { recordTaken } from '../../lib/exchanged';
 import { withdrawOnPeace } from '../../lib/withdraw';
 
@@ -79,6 +82,54 @@ export const getRules = (
           // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
           //  offer is accepted, as in Civ1, even between two already at peace.
           withdrawOnPeace(dependencies, proposal.by(), resolution.by());
+        }
+      )
+    ),
+
+    // The person answers a leader's call to war (`lib/warCall`; civd `DIPLOMAC.C` ~78-108,
+    //  civ-clone/web-renderer#1788): the two make peace, the person's peace with the leader's enemy ends, as a
+    //  cancelled treaty does (`accord`), and the enemy won't forget it. The leader pays any gold it offered, as much as
+    //  it has, and the person gets all of it.
+    new Resolved(
+      'civ1-diplomacy:proposal/resolved/join-war',
+      new Criterion(
+        (resolution: IResolution, proposal: IProposal): boolean =>
+          resolution instanceof Accept &&
+          proposal instanceof JoinWar &&
+          warCallIn(dependencies, negotiationOf(proposal)) !== null
+      ),
+      new Effect(
+        async (resolution: IResolution, proposal: IProposal): Promise<void> => {
+          const caller = proposal.by(),
+            person = resolution.by(),
+            enemy = (proposal as JoinWar).against();
+
+          if (proposal instanceof JoinWarWithGift) {
+            const gold = proposal.gift().value(),
+              treasury = dependencies.playerTreasuryRegistry.getByPlayerAndType(
+                caller,
+                Gold
+              );
+
+            treasury.subtract(Math.min(gold, Math.max(treasury.value(), 0)));
+            dependencies.playerTreasuryRegistry
+              .getByPlayerAndType(person, Gold)
+              .add(gold);
+          }
+
+          makePeace(dependencies, caller, person);
+          withdrawOnPeace(dependencies, caller, person);
+          forgetFought(dependencies, caller, person);
+
+          activeDeclarations(dependencies, Peace, person, enemy).forEach(
+            (peace) => peace.expire(person)
+          );
+
+          if (!hasVendetta(enemy, person, dependencies.interactionRegistry)) {
+            dependencies.interactionRegistry.register(
+              new Vendetta(enemy, person, new Never(), ruleRegistry)
+            );
+          }
         }
       )
     ),

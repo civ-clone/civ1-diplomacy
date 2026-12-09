@@ -16,6 +16,7 @@ import { mayDemand } from '../../lib/clock';
 import { meetingFor } from '../../lib/meeting';
 import { republican } from '../../lib/standing';
 import { takenBy } from '../../lib/exchanged';
+import { warCallTerms } from '../../lib/warCall';
 
 // v474.05's numbers (OpenCivOne `MeetWithKing.cs`): knowledge is offered while the computer player knows six advances
 //  or fewer, or isn't hostile (L664-822); v474.05 marks a demand made by setting the tribute to 999, so a tribute
@@ -74,6 +75,10 @@ export const getRules = (
       // civd `AUDIENCE.C` ~536: the demand is greyed until 16 turns after the two last met (`lib/clock`).
       mayDemand: (negotiation: Negotiation): boolean =>
         mayDemand(dependencies, negotiation),
+      // civd `DIPLOMAC.C` ~66-114: a leader's call to war, held for nothing else (`lib/warCall`,
+      //  civ-clone/web-renderer#1788).
+      warCall: (negotiation: Negotiation) =>
+        warCallTerms(dependencies, negotiation),
       // civd `AUDIENCE.C` ~408: `else if (civ_gov[civnow] >= 4)`, a Republic or a Democracy that turns the peace down.
       overruled: (player: Player): boolean => republican(dependencies, player),
       // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its
