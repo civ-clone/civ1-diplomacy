@@ -1,4 +1,9 @@
-import { audienceAsked, diplomatAudience } from '../lib/audience';
+import {
+  audienceAsked,
+  audienceRecordOf,
+  diplomatAudience,
+} from '../lib/audience';
+import DiplomatAudience from '../Records/DiplomatAudience';
 import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
 import Decline from '@civ-clone/core-diplomacy/Proposal/Decline';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
@@ -136,6 +141,21 @@ describe('a Diplomat’s audience', (): void => {
     expect(diplomatAudience(setup.dependencies, first)).true;
     expect(diplomatAudience(setup.dependencies, second)).false;
     expect(diplomatAudience(setup.dependencies, first)).true;
+    // Recorded, so that it's saved (#1797).
+    expect(audienceRecordOf(setup.dependencies, first)).not.null;
+    expect(audienceRecordOf(setup.dependencies, second)).null;
+  });
+
+  it('is known from its record, as in a game saved and loaded, with no request to take up (#1797)', (): void => {
+    const setup = atPeace(),
+      [computer, person] = setup.players,
+      loaded = new Negotiation(computer, person, setup.ruleRegistry);
+
+    setup.interactionRegistry.register(
+      new DiplomatAudience(computer, person, loaded, setup.ruleRegistry)
+    );
+
+    expect(diplomatAudience(setup.dependencies, loaded)).true;
   });
 
   it('is not asked for by a computer player’s Diplomat, nor of a person', (): void => {

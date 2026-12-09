@@ -7,9 +7,11 @@ import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import OfferPeace from '@civ-clone/library-diplomacy/Proposals/OfferPeace';
 import Player from '@civ-clone/core-player/Player';
+import RestartsClock from '../Rules/Negotiation/RestartsClock';
 
 // v474.05's `last_met_turn` for a computer player and the person it meets (civd `GLOBALS.C`), worked out from the two
-//  players' meetings so that nothing more need be saved. Each meeting writes it, in the order things happen in it:
+//  players' meetings, and which of them were a Diplomat's audience (`DiplomatAudience`), so that the clock itself need
+//  not be saved. Each meeting writes it, in the order things happen in it:
 //
 //  - the meeting itself, the turn it's held (civd `AUDIENCE.C` ~78);
 //  - a peace made in it, accepted, re-accepted or signed by a senate, 16 turns on (`make_peace`, ~406);
@@ -18,8 +20,8 @@ import Player from '@civ-clone/core-player/Player';
 // The next meeting is due 16 turns after it (civd `DIPLOMAC.C` ~192), and the person may demand tribute in a meeting
 //  only 16 turns after it stood as the meeting began (~536; civ-clone/web-renderer#1790).
 //
-// A Diplomat's audience writes it here as a meeting at a border does, though v474.05 has only a border meeting write
-//  it (civ-clone/web-renderer#1797): which meetings were audiences isn't saved.
+// A meeting writes its turn only where the `RestartsClock` rules say so: a Diplomat's audience doesn't, as in v474.05
+//  (~78: only `mode == 0`; civ-clone/web-renderer#1797), though a peace made in one, or tribute paid in one, does.
 //
 // `null` when the two haven't met, or hadn't before `before`.
 export const lastMet = (
@@ -41,13 +43,15 @@ export const lastMet = (
 
   return negotiations
     .slice(0, until === -1 ? negotiations.length : until)
-    .reduce((clock: number | null, negotiation: Negotiation): number => {
+    .reduce((clock: number | null, negotiation: Negotiation): number | null => {
       const turn = negotiation.when(),
-        [leader] = negotiation.players();
+        [leader] = negotiation.players(),
+        restarts = dependencies.ruleRegistry
+          .process(RestartsClock, negotiation)
+          .every((answer: boolean): boolean => answer);
 
-      return negotiation
-        .interactions()
-        .reduce((clock: number, action): number => {
+      return negotiation.interactions().reduce(
+        (clock: number | null, action): number | null => {
           if (action instanceof Accept) {
             const proposal = action.proposal();
 
@@ -74,7 +78,9 @@ export const lastMet = (
           }
 
           return clock;
-        }, turn);
+        },
+        restarts ? turn : clock
+      );
     }, null);
 };
 
