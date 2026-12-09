@@ -1,5 +1,6 @@
 import { Side, position } from './lib/position';
 import callToWar, {
+  callDue,
   fought,
   markFought,
   pendingCalls,
@@ -277,6 +278,26 @@ describe('a call to war', (): void => {
 
     expect(log).not.include('JoinWarWithGift');
     expect(calls(setup)).eql([]);
+  });
+
+  it('is due while it can still be made, and not once it has lapsed', (): void => {
+    const setup = war(5),
+      [caller, person, foe] = setup.players;
+
+    expect(callDue(setup.dependencies, caller, person)).false;
+
+    callToWar(setup.dependencies, caller);
+
+    expect(callDue(setup.dependencies, caller, person)).true;
+    expect(callDue(setup.dependencies, caller, foe)).false;
+
+    setup.dependencies.turn.set(setup.dependencies.turn.value() + 1);
+
+    expect(callDue(setup.dependencies, caller, person)).true;
+
+    setup.dependencies.turn.set(setup.dependencies.turn.value() + 1);
+
+    expect(callDue(setup.dependencies, caller, person)).false;
   });
 
   it('is still made the turn after the check', async (): Promise<void> => {

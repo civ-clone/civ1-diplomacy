@@ -251,6 +251,20 @@ const stillHolds = (dependencies: Dependencies, call: WarCall): boolean =>
   power(dependencies, call.against()) > power(dependencies, call.caller());
 
 /**
+ * Whether `caller` has a call waiting for an audience with `person` that can still be made: what the audience it asked
+ *  for is held for. A client that holds audiences asks this as it holds one, so a call that has lapsed doesn't become an
+ *  ordinary meeting off the clock.
+ */
+export const callDue = (
+  dependencies: Dependencies,
+  caller: Player,
+  person: Player
+): boolean =>
+  pendingCalls(dependencies, caller, person).some((call: WarCall): boolean =>
+    stillHolds(dependencies, call)
+  );
+
+/**
  * The call `negotiation` is held for, if it's one: made before, or a call waiting for the leader's next audience with
  *  the person, which this one takes up. Not a Diplomat's audience, which the person asked for.
  */
