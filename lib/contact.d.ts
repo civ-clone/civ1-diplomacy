@@ -7,6 +7,7 @@ export type ContactDependencies = Pick<
   | 'interactionRegistry'
   | 'playerRegistry'
   | 'ruleRegistry'
+  | 'turn'
   | 'unitRegistry'
 >;
 export interface ContactMaker {

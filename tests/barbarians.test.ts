@@ -66,6 +66,7 @@ describe('the barbarians (civ-clone/web-renderer#169)', (): void => {
         interactionRegistry,
         playerRegistry: new PlayerRegistry(),
         ruleRegistry,
+        turn: new Turn(),
         unitRegistry,
       };
 

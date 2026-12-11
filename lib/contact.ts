@@ -12,6 +12,7 @@ export type ContactDependencies = Pick<
   | 'interactionRegistry'
   | 'playerRegistry'
   | 'ruleRegistry'
+  | 'turn'
   | 'unitRegistry'
 >;
 
@@ -37,6 +38,7 @@ const sameRegistries = (
   one.cityRegistry === other.cityRegistry &&
   one.playerRegistry === other.playerRegistry &&
   one.ruleRegistry === other.ruleRegistry &&
+  one.turn === other.turn &&
   one.unitRegistry === other.unitRegistry;
 
 // Contact made by a unit where it stands, for the rules that have a unit look round: after a move, when it's made, as
@@ -95,7 +97,14 @@ export const contactMaker = (
           return;
         }
 
-        dependencies.interactionRegistry.register(new Contact(player, other));
+        dependencies.interactionRegistry.register(
+          new Contact(
+            player,
+            other,
+            dependencies.ruleRegistry,
+            dependencies.turn
+          )
+        );
         metOf(player).add(other);
         metOf(other).add(player);
       });

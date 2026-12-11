@@ -6,7 +6,14 @@ import {
   Warrior,
   contactGame,
 } from './lib/contactGame';
-import { Irrigation, Road } from '@civ-clone/civ1-world/TileImprovements';
+import {
+  Fortress,
+  Irrigation,
+  Railroad,
+  Road,
+} from '@civ-clone/civ1-world/TileImprovements';
+import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
+import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import MakesContact from '../Rules/Unit/MakesContact';
 import { Move } from '@civ-clone/civ1-unit/Actions';
@@ -68,7 +75,7 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     expect(game.inContact()).true;
   });
 
-  it('is made by a land unit beside a ship in a city on land, as the ship is on land', async (): Promise<void> => {
+  it('is made by a land unit beside a ship standing on land, as a ship in a city does', async (): Promise<void> => {
     const game = await contactGame();
 
     game.registerRules();
@@ -91,11 +98,11 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     unitAt(game, Fighter, game.us, 6, 6);
 
     const ship = unitAt(game, Trireme, game.them, 2, 2),
-      aircraft = unitAt(game, Fighter, game.them, 2, 3),
+      aircraft = unitAt(game, Fighter, game.them, 2, 1),
       warrior = unitAt(game, Warrior, game.them, 4, 4);
 
     move(game, ship, 1, 1);
-    move(game, aircraft, 1, 2);
+    move(game, aircraft, 1, 0);
     move(game, warrior, 5, 5);
 
     expect(game.inContact()).false;
@@ -158,7 +165,7 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     expect(asked).to.equal(1);
   });
 
-  it('is made at once by Settlers that finish a road beside another player’s unit, but not irrigation', async (): Promise<void> => {
+  it('is not made by irrigation finished beside another player’s unit', async (): Promise<void> => {
     const game = await contactGame(),
       settlers = unitAt(game, Settlers, game.us, 0, 0);
 
@@ -168,9 +175,56 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     new Irrigation(settlers.tile(), game.ruleRegistry);
 
     expect(game.inContact()).false;
+  });
 
-    new Road(settlers.tile(), game.ruleRegistry);
+  (
+    [
+      ['a road', Road],
+      ['a railroad', Railroad],
+      ['a fortress', Fortress],
+    ] as [string, typeof TileImprovement][]
+  ).forEach(([name, Improvement]): void =>
+    it(`is made at once by Settlers that finish ${name} beside another player’s unit`, async (): Promise<void> => {
+      const game = await contactGame(),
+        settlers = unitAt(game, Settlers, game.us, 0, 0);
 
-    expect(game.inContact()).true;
+      unitAt(game, Warrior, game.them, 1, 1);
+      game.registerRules();
+
+      new Improvement(settlers.tile(), game.ruleRegistry);
+
+      expect(game.inContact()).true;
+    })
+  );
+
+  it('is not made by barbarians, made beside another player’s unit or as their turn starts', async (): Promise<void> => {
+    const game = await contactGame();
+
+    game.them.setCivilization(new Barbarian());
+    unitAt(game, Warrior, game.them, 1, 1);
+    game.registerRules();
+
+    unitAt(game, Warrior, game.us, 0, 0);
+    game.ruleRegistry.process(TurnStart, game.them);
+    game.ruleRegistry.process(TurnStart, game.us);
+
+    expect(game.inContact()).false;
+  });
+
+  it('is made with the game’s turn', async (): Promise<void> => {
+    const game = await contactGame();
+
+    game.turn.increment();
+    game.turn.increment();
+    game.registerRules();
+
+    unitAt(game, Warrior, game.them, 1, 1);
+    unitAt(game, Warrior, game.us, 0, 0);
+
+    expect(
+      game.interactionRegistry
+        .getByPlayers(game.us, game.them)
+        .map((interaction) => interaction.when())
+    ).to.eql([game.turn.value()]);
   });
 });

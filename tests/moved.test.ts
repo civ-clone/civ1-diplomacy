@@ -11,6 +11,7 @@ import World from '@civ-clone/core-world/World';
 import { expect } from 'chai';
 import CityRegistry from '@civ-clone/core-city/CityRegistry';
 import PlayerRegistry from '@civ-clone/core-player/PlayerRegistry';
+import Turn from '@civ-clone/core-turn-based-game/Turn';
 import { Warrior } from './lib/contactGame';
 import makesContact from '../Rules/Unit/makes-contact';
 import meets from '../Rules/Unit/meets';
@@ -26,6 +27,7 @@ describe('unit:moved', (): void => {
       interactionRegistry,
       playerRegistry: new PlayerRegistry(),
       ruleRegistry,
+      turn: new Turn(),
       unitRegistry,
     };
 
@@ -143,5 +145,13 @@ describe('unit:moved', (): void => {
     expect(
       interactionRegistry.getByPlayers(unit.player(), enemyUnit.player())
     ).length(1);
+  });
+
+  it('still takes an interaction registry and a unit registry, as it did', (): void => {
+    const rules = moved(new InteractionRegistry(), new UnitRegistry());
+
+    expect(rules.map((rule) => rule.id())).to.eql([
+      'civ1-diplomacy:unit/moved/contact',
+    ]);
   });
 });

@@ -10,6 +10,7 @@ import Player from '@civ-clone/core-player/Player';
 import PlayerRegistry from '@civ-clone/core-player/PlayerRegistry';
 import Rule from '@civ-clone/core-rule/Rule';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import Turn from '@civ-clone/core-turn-based-game/Turn';
 import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
 import World from '@civ-clone/core-world/World';
 import created from '../../Rules/Unit/created';
@@ -45,6 +46,7 @@ export const contactGame = async (): Promise<ContactGame> => {
       interactionRegistry: new InteractionRegistry(),
       playerRegistry: new PlayerRegistry(),
       ruleRegistry,
+      turn: new Turn(),
       unitRegistry: new UnitRegistry(),
     },
     world = new World(new FillGenerator(8, 8, Grassland), ruleRegistry),

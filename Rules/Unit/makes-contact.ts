@@ -11,7 +11,8 @@ import { neighboursMet } from '@civ-clone/library-diplomacy/lib/playersMet';
 // Who a unit makes contact with in v474.05: the players it meets beside it (`Rules/Unit/meets`), as contact is made
 //  only where they meet (civd `DIPLOMAC.C` `diplomacy_event`, called only from `UNITS.C` `unit_sight` ~150). So only a
 //  land unit on land, with a unit beside it on land that isn't an aircraft: a ship or an aircraft makes no contact, nor
-//  does a unit beside a city with no units in it (civ-clone/web-renderer#1811).
+//  does a unit beside a city with no units in it (civ-clone/web-renderer#1811). So a `MeetsBeside` rule that keeps two
+//  players from meeting keeps them from making contact here too.
 export const getRules = (
   dependencies: Pick<Dependencies, 'ruleRegistry' | 'unitRegistry'>
 ): MakesContact[] => [
