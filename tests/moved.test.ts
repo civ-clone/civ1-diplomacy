@@ -7,19 +7,32 @@ import MovementCost from '@civ-clone/core-unit/Rules/MovementCost';
 import Player from '@civ-clone/core-player/Player';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import UnitRegistry from '@civ-clone/core-unit/UnitRegistry';
-import Unit from '@civ-clone/core-unit/Unit';
 import World from '@civ-clone/core-world/World';
 import { expect } from 'chai';
+import CityRegistry from '@civ-clone/core-city/CityRegistry';
+import PlayerRegistry from '@civ-clone/core-player/PlayerRegistry';
+import { Warrior } from './lib/contactGame';
+import makesContact from '../Rules/Unit/makes-contact';
+import meets from '../Rules/Unit/meets';
 import moved from '../Rules/Unit/moved';
 import validateMove from '@civ-clone/civ1-unit/Rules/Unit/validateMove';
 
 describe('unit:moved', (): void => {
   const ruleRegistry = new RuleRegistry(),
     interactionRegistry = new InteractionRegistry(),
-    unitRegistry = new UnitRegistry();
+    unitRegistry = new UnitRegistry(),
+    dependencies = {
+      cityRegistry: new CityRegistry(),
+      interactionRegistry,
+      playerRegistry: new PlayerRegistry(),
+      ruleRegistry,
+      unitRegistry,
+    };
 
   ruleRegistry.register(
-    ...moved(interactionRegistry, unitRegistry),
+    ...meets(dependencies),
+    ...makesContact(dependencies),
+    ...moved(dependencies),
     new MovementCost(new Effect(() => 1)),
     ...validateMove()
   );
@@ -29,13 +42,13 @@ describe('unit:moved', (): void => {
 
     await world.build();
 
-    const unit = new Unit(
+    const unit = new Warrior(
         null,
         new Player(ruleRegistry),
         world.get(0, 0),
         ruleRegistry
       ),
-      enemyUnit = new Unit(
+      enemyUnit = new Warrior(
         null,
         new Player(ruleRegistry),
         world.get(2, 2),
@@ -66,13 +79,18 @@ describe('unit:moved', (): void => {
 
     await world.build();
 
-    const unit = new Unit(
+    const unit = new Warrior(
         null,
         new Player(ruleRegistry),
         world.get(0, 0),
         ruleRegistry
       ),
-      otherUnit = new Unit(null, unit.player(), world.get(2, 2), ruleRegistry),
+      otherUnit = new Warrior(
+        null,
+        unit.player(),
+        world.get(2, 2),
+        ruleRegistry
+      ),
       move = new Move(
         otherUnit.tile(),
         world.get(1, 1),
@@ -100,13 +118,13 @@ describe('unit:moved', (): void => {
 
     await world.build();
 
-    const unit = new Unit(
+    const unit = new Warrior(
         null,
         new Player(ruleRegistry),
         world.get(0, 0),
         ruleRegistry
       ),
-      enemyUnit = new Unit(
+      enemyUnit = new Warrior(
         null,
         new Player(ruleRegistry),
         world.get(1, 2),

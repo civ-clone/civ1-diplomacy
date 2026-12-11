@@ -17,6 +17,11 @@ import World from '@civ-clone/core-world/World';
 import { expect } from 'chai';
 import mayNegotiate from '@civ-clone/library-diplomacy/lib/mayNegotiate';
 import mayNegotiateRules from '../Rules/Player/may-negotiate';
+import CityRegistry from '@civ-clone/core-city/CityRegistry';
+import PlayerRegistry from '@civ-clone/core-player/PlayerRegistry';
+import { Warrior } from './lib/contactGame';
+import makesContact from '../Rules/Unit/makes-contact';
+import meets from '../Rules/Unit/meets';
 import moved from '../Rules/Unit/moved';
 import validateMove from '@civ-clone/civ1-unit/Rules/Unit/validateMove';
 
@@ -55,12 +60,21 @@ describe('the barbarians (civ-clone/web-renderer#169)', (): void => {
   it('make no contact when their units meet another', async (): Promise<void> => {
     const ruleRegistry = new RuleRegistry(),
       interactionRegistry = new InteractionRegistry(),
-      unitRegistry = new UnitRegistry();
+      unitRegistry = new UnitRegistry(),
+      dependencies = {
+        cityRegistry: new CityRegistry(),
+        interactionRegistry,
+        playerRegistry: new PlayerRegistry(),
+        ruleRegistry,
+        unitRegistry,
+      };
 
     ruleRegistry.register(
       new MovementCost(new Effect(() => 1)),
       ...validateMove(),
-      ...moved(interactionRegistry, unitRegistry)
+      ...meets(dependencies),
+      ...makesContact(dependencies),
+      ...moved(dependencies)
     );
 
     const world = new World(new FillGenerator(8, 8, Grassland), ruleRegistry);
@@ -69,8 +83,8 @@ describe('the barbarians (civ-clone/web-renderer#169)', (): void => {
 
     const barbarians = barbarianPlayer(ruleRegistry),
       civilization = new Player(ruleRegistry),
-      raider = new Unit(null, barbarians, world.get(1, 1), ruleRegistry),
-      settlers = new Unit(null, civilization, world.get(2, 1), ruleRegistry);
+      raider = new Warrior(null, barbarians, world.get(1, 1), ruleRegistry),
+      settlers = new Warrior(null, civilization, world.get(2, 1), ruleRegistry);
 
     unitRegistry.register(raider, settlers);
 
