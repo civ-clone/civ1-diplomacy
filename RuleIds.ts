@@ -12,3 +12,6 @@ export const MEETS_NEIGHBOURS_RULE = 'civ1-diplomacy:unit/meets/neighbours';
 /** Has a Diplomat's audience leave the meeting clock as it was (`Rules/Negotiation/restarts-clock`, #1797). */
 export const RESTARTS_CLOCK_RULE =
   'civ1-diplomacy:negotiation/restarts-clock/not-an-audience';
+
+/** Has a land unit on land make contact only with the players it meets beside it (`Rules/Unit/makes-contact`). */
+export const CONTACT_ON_LAND_RULE = 'civ1-diplomacy:unit/makes-contact/on-land';

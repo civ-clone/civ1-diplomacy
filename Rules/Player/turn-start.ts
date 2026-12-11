@@ -4,6 +4,7 @@ import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
 import { Engine } from '@civ-clone/core-engine/Engine';
 import callToWar from '../../lib/warCall';
+import contactMaker from '../../lib/contact';
 import dropShamPeace from '@civ-clone/base-diplomacy/lib/shamPeace';
 
 // A computer player keeping a peace it means to break drops it, without a word, one turn in three (OpenCivOne
@@ -14,6 +15,15 @@ export const getRules = (
   random: () => number,
   engine: Engine | null = null
 ): TurnStart[] => [
+  // Each of a civilization's units looks round as its turn starts, and makes contact with whoever is beside it, as
+  //  v474.05's do (civd `CONTROL.C` ~91): units that stand side by side make contact without either moving
+  //  (civ-clone/web-renderer#1811).
+  new TurnStart(
+    'civ1-diplomacy:player/turn-start/contact',
+    new Effect((player: Player): void =>
+      contactMaker(dependencies).lookRoundAll(player)
+    )
+  ),
   new TurnStart(
     'civ1-diplomacy:player/turn-start/drop-sham-peace',
     new Effect((player: Player): void =>

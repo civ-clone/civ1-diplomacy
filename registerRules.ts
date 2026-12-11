@@ -12,6 +12,9 @@ import unitDefeated from './Rules/Unit/defeated';
 import unitDetonated from './Rules/Unit/detonated';
 import unitLeaderMet from './Rules/Unit/leader-met';
 import unitMeets from './Rules/Unit/meets';
+import tileImprovementBuilt from './Rules/TileImprovement/built';
+import unitCreated from './Rules/Unit/created';
+import unitMakesContact from './Rules/Unit/makes-contact';
 import unitMoved from './Rules/Unit/moved';
 import City from '@civ-clone/core-city/City';
 import Dependencies from './lib/Dependencies';
@@ -56,7 +59,10 @@ export const register = (game: Game): void => {
         .some((improvement): boolean => improvement instanceof SdiDefence)
     ),
     ...unitMeets(dependencies),
-    ...unitMoved(game.interactions, game.units)
+    ...tileImprovementBuilt(dependencies),
+    ...unitCreated(dependencies),
+    ...unitMakesContact(dependencies),
+    ...unitMoved(dependencies)
   );
 };
 
