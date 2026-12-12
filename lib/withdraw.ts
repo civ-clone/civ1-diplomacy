@@ -3,6 +3,7 @@ import Dependencies from './Dependencies';
 import Player from '@civ-clone/core-player/Player';
 import Unit from '@civ-clone/core-unit/Unit';
 import { civ1Distance } from '@civ-clone/civ1-world/lib/civ1Distance';
+import { holderOf } from '@civ-clone/core-territory/TileOwner';
 import isHuman from '@civ-clone/civ1-difficulty/isHuman';
 import { levelOf } from '@civ-clone/civ1-difficulty/level';
 
@@ -15,6 +16,9 @@ const WITHDRAWN_WITHIN = 2;
  * near to another player's city is left: the first city found at the least distance is the nearest (civd `CORE.C`
  * `near_city`), here in the order the cities were founded. Civ1 looks through its city slots, and a new city takes a
  * destroyed one's, so the two can differ once a city has been destroyed.
+ *
+ * In a game with borders (core-territory, the Culture add-on), a unit on a square someone holds is withdrawn when the
+ * person holds it, and left when anyone else does, however near a city it is: the borders say whose land it's on.
  */
 export const unitsToWithdraw = (
   dependencies: Dependencies,
@@ -30,6 +34,12 @@ export const unitsToWithdraw = (
     .filter((unit: Unit): boolean => {
       if (unit.destroyed()) {
         return false;
+      }
+
+      const holder = holderOf(unit.tile());
+
+      if (holder !== null) {
+        return holder === person;
       }
 
       let nearest: City | null = null,
