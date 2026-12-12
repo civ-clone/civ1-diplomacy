@@ -15,6 +15,7 @@ import Player from '@civ-clone/core-player/Player';
 import Resolved from '@civ-clone/core-diplomacy/Rules/Proposal/Resolved';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
 import TransportRegistry from '@civ-clone/core-unit-transport/TransportRegistry';
+import { TileOwnerRegistry } from '@civ-clone/core-territory/TileOwner';
 import Unit from '@civ-clone/core-unit/Unit';
 import UnitImprovementRegistry from '@civ-clone/core-unit-improvement/UnitImprovementRegistry';
 import UnitLossRegistry from '@civ-clone/core-unit/UnitLossRegistry';
@@ -114,6 +115,7 @@ const setup = async (level: number, people: number[] = [0]) => {
   return {
     announced,
     another,
+    cities: cityRegistry,
     cityAt,
     computer,
     interactionRegistry,
@@ -161,6 +163,31 @@ describe('peace on Chieftain (civ-clone/web-renderer#174)', (): void => {
     // Lost to no one.
     expect(announced.map(([unit]) => unit)).eql(inside);
     expect(announced.every(([, by]) => by === null)).true;
+  });
+
+  it('goes by who holds the square, where the game has borders (civ-clone/web-renderer#1972)', async (): Promise<void> => {
+    const { another, cities, computer, peace, person, unitAt } = await setup(0),
+      [ours, theirs] = cities.entries(),
+      owners = new TileOwnerRegistry(),
+      // 3 from the person's city, but on the person's land.
+      far = unitAt(13, 10),
+      // 1 from it, but on the other computer player's land.
+      near = unitAt(11, 11),
+      // 1 from it, on nobody's: as before.
+      free = unitAt(11, 10);
+
+    owners.claim(far.tile(), ours);
+    owners.claim(near.tile(), theirs);
+
+    expect(theirs.player()).equal(another);
+
+    peace(computer, person);
+
+    expect([far, near, free].map((unit) => unit.destroyed())).eql([
+      true,
+      false,
+      true,
+    ]);
   });
 
   it('counts none of them as a loss', async (): Promise<void> => {
