@@ -173,16 +173,20 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
 
     expect(MakesContact).to.equal(SharedMakesContact);
 
-    // A unit far from any of theirs, which an add-on has meet them (Culture: for standing in their land).
+    // A unit far from any of theirs, which an add-on has meet them once it reaches (1, 0) (Culture: their land).
     game.ruleRegistry.register(
-      new SharedMakesContact(new Effect((): Player[] => [game.them]))
+      new SharedMakesContact(
+        new Effect((unit: Unit): Player[] =>
+          unit.tile() === game.world.get(1, 0) ? [game.them] : []
+        )
+      )
     );
 
     const ours = unitAt(game, Warrior, game.us, 0, 0);
 
     unitAt(game, Warrior, game.them, 6, 6);
 
-    expect(game.inContact()).true;
+    expect(game.inContact()).false;
 
     move(game, ours, 1, 0);
 
