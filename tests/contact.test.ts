@@ -16,6 +16,7 @@ import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import TileImprovement from '@civ-clone/core-tile-improvement/TileImprovement';
 import Effect from '@civ-clone/core-rule/Effect';
 import MakesContact from '../Rules/Unit/MakesContact';
+import SharedMakesContact from '@civ-clone/library-diplomacy/Rules/Unit/MakesContact';
 import { Move } from '@civ-clone/civ1-unit/Actions';
 import Player from '@civ-clone/core-player/Player';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
@@ -163,6 +164,29 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     game.ruleRegistry.process(TurnStart, game.us);
 
     expect(asked).to.equal(1);
+  });
+
+  it('is made with whoever an add-on’s rule names, made from library-diplomacy’s rule (civ-clone/plugin-culture#13)', async (): Promise<void> => {
+    const game = await contactGame();
+
+    game.registerRules();
+
+    expect(MakesContact).to.equal(SharedMakesContact);
+
+    // A unit far from any of theirs, which an add-on has meet them (Culture: for standing in their land).
+    game.ruleRegistry.register(
+      new SharedMakesContact(new Effect((): Player[] => [game.them]))
+    );
+
+    const ours = unitAt(game, Warrior, game.us, 0, 0);
+
+    unitAt(game, Warrior, game.them, 6, 6);
+
+    expect(game.inContact()).true;
+
+    move(game, ours, 1, 0);
+
+    expect(game.inContact()).true;
   });
 
   it('is not made by irrigation finished beside another player’s unit', async (): Promise<void> => {
