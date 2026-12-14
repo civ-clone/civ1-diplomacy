@@ -2,6 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.register = exports.dependenciesOf = void 0;
 const captured_1 = require("./Rules/City/captured");
+const created_1 = require("./Rules/City/created");
+const transferred_1 = require("./Rules/City/transferred");
 const expired_1 = require("./Rules/Declaration/expired");
 const interaction_1 = require("./Rules/Negotiation/interaction");
 const restarts_clock_1 = require("./Rules/Negotiation/restarts-clock");
@@ -10,13 +12,13 @@ const government_changed_1 = require("./Rules/Player/government-changed");
 const may_negotiate_1 = require("./Rules/Player/may-negotiate");
 const turn_start_1 = require("./Rules/Player/turn-start");
 const resolved_1 = require("./Rules/Proposal/resolved");
-const created_1 = require("./Rules/Interaction/created");
+const created_2 = require("./Rules/Interaction/created");
 const defeated_1 = require("./Rules/Unit/defeated");
 const detonated_1 = require("./Rules/Unit/detonated");
 const leader_met_1 = require("./Rules/Unit/leader-met");
 const meets_1 = require("./Rules/Unit/meets");
 const built_1 = require("./Rules/TileImprovement/built");
-const created_2 = require("./Rules/Unit/created");
+const created_3 = require("./Rules/Unit/created");
 const makes_contact_1 = require("./Rules/Unit/makes-contact");
 const moved_1 = require("./Rules/Unit/moved");
 const CityImprovements_1 = require("@civ-clone/library-city/CityImprovements");
@@ -38,10 +40,16 @@ const dependenciesOf = (game) => ({
 });
 exports.dependenciesOf = dependenciesOf;
 const register = (game) => {
-    const dependencies = (0, exports.dependenciesOf)(game);
-    game.rules.register(...(0, captured_1.default)(game.interactions), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, created_1.default)(dependencies), ...(0, interaction_1.default)(dependencies), ...(0, restarts_clock_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
+    const dependencies = (0, exports.dependenciesOf)(game), sightingDependencies = {
+        cityRegistry: game.cities,
+        interactionRegistry: game.interactions,
+        playerWorldRegistry: game.playerWorlds,
+        ruleRegistry: game.rules,
+        turn: game.turn,
+    };
+    game.rules.register(...(0, captured_1.default)(game.interactions, sightingDependencies), ...(0, created_1.default)(sightingDependencies), ...(0, transferred_1.default)(sightingDependencies), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, created_2.default)(dependencies), ...(0, interaction_1.default)(dependencies), ...(0, restarts_clock_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
         .getByCity(city)
-        .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, meets_1.default)(dependencies), ...(0, built_1.default)(dependencies), ...(0, created_2.default)(dependencies), ...(0, makes_contact_1.default)(dependencies), ...(0, moved_1.default)(dependencies));
+        .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, meets_1.default)(dependencies), ...(0, built_1.default)(dependencies), ...(0, created_3.default)(dependencies), ...(0, makes_contact_1.default)(dependencies), ...(0, moved_1.default)(dependencies));
 };
 exports.register = register;
 // The plugin loader imports each package for this side effect. Until it passes
