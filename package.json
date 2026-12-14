@@ -38,7 +38,7 @@
     "@civ-clone/base-diplomacy": "^0.1.8",
     "@civ-clone/base-diplomacy-declaration-peace": "^0.1.0",
     "@civ-clone/base-diplomacy-declaration-war": "^0.1.0",
-    "@civ-clone/base-diplomacy-interaction-contact": "^0.1.2",
+    "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",
     "@civ-clone/base-unit-action-meet-with-leader": "^0.1.0",
     "@civ-clone/base-unit-action-nuclear-attack": "^0.1.0",
     "@civ-clone/base-unit-action-steal-technology": "^0.1.0",
