@@ -1,5 +1,6 @@
 import Barbarian from '@civ-clone/base-civilization-barbarian/Barbarian';
 import City from '@civ-clone/core-city/City';
+import Contact from '@civ-clone/base-diplomacy-interaction-contact/Contact';
 import CityRegistry from '@civ-clone/core-city/CityRegistry';
 import FillGenerator from '@civ-clone/simple-world-generator/tests/lib/FillGenerator';
 import { Grassland } from '@civ-clone/civ1-world/Terrains';
@@ -70,12 +71,13 @@ const setUp = async () => {
         )
         .sort();
 
-  return { city, player, seen, turn, world };
+  return { city, interactionRegistry, player, seen, turn, world };
 };
 
 describe('sightings', (): void => {
   it('should have a player that discovers a city learn of its holder, one way and once', async (): Promise<void> => {
-    const { city, player, seen, turn, world } = await setUp(),
+    const { city, interactionRegistry, player, seen, turn, world } =
+        await setUp(),
       [a, aWorld] = player(),
       [b] = player(),
       names = new Map([
@@ -94,6 +96,14 @@ describe('sightings', (): void => {
     aWorld.register(world.get(5, 5));
 
     expect(seen(names)).to.deep.equal(['a>b']);
+    expect(
+      interactionRegistry.entries().map((interaction) => interaction.when())
+    ).to.deep.equal([turn.value()]);
+    expect(
+      interactionRegistry
+        .entries()
+        .some((interaction) => interaction instanceof Contact)
+    ).false;
   });
 
   it('should have a city founded where a player has looked seen by that player, not by its founder', async (): Promise<void> => {
