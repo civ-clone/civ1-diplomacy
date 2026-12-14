@@ -1,4 +1,6 @@
 import cityCaptured from './Rules/City/captured';
+import cityCreated from './Rules/City/created';
+import cityTransferred from './Rules/City/transferred';
 import declarationExpired from './Rules/Declaration/expired';
 import negotiationInteraction from './Rules/Negotiation/interaction';
 import negotiationRestartsClock from './Rules/Negotiation/restarts-clock';
@@ -6,6 +8,7 @@ import negotiationStep from './Rules/Negotiation/step';
 import playerGovernmentChanged from './Rules/Player/government-changed';
 import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
+import playerVisibilityChanged from './Rules/Player/visibility-changed';
 import proposalResolved from './Rules/Proposal/resolved';
 import interactionCreated from './Rules/Interaction/created';
 import unitDefeated from './Rules/Unit/defeated';
@@ -38,10 +41,19 @@ export const dependenciesOf = (game: Game): Dependencies => ({
 });
 
 export const register = (game: Game): void => {
-  const dependencies = dependenciesOf(game);
+  const dependencies = dependenciesOf(game),
+    sightingDependencies = {
+      cityRegistry: game.cities,
+      interactionRegistry: game.interactions,
+      playerWorldRegistry: game.playerWorlds,
+      ruleRegistry: game.rules,
+      turn: game.turn,
+    };
 
   game.rules.register(
-    ...cityCaptured(game.interactions),
+    ...cityCaptured(game.interactions, sightingDependencies),
+    ...cityCreated(sightingDependencies),
+    ...cityTransferred(sightingDependencies),
     ...declarationExpired(game.engine, game.interactions),
     ...interactionCreated(dependencies),
     ...negotiationInteraction(dependencies),
