@@ -82,7 +82,8 @@ export const contactMaker = (
     },
     // The players in the registry when `player` was last found, as its turn started, to have no one left to meet
     //  (civ-clone/web-renderer#1914). While the registry holds just these, no one has come to meet since: a civil war
-    //  or a respawn registers a new player, and a defeated one stays registered. A unit's look round is skipped then.
+    //  or a respawn registers a new player. A unit's look round is skipped then. Any change to the registry ends it,
+    //  a defeated player leaving included, until the player's next turn start finds everyone met again.
     metEveryone = new WeakMap<Player, Player[]>(),
     hasMetEveryone = (player: Player): boolean => {
       const players = metEveryone.get(player);
