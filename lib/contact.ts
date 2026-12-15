@@ -21,7 +21,8 @@ export interface ContactMaker {
   //  (`MakesContact`), once per pair. Barbarians make contact with no one (civ-clone/web-renderer#169).
   lookRound: (unit: Unit) => void;
   // Each of `player`'s units looks round, as v474.05 has each of a civilization's units do as its turn starts (civd
-  //  `CONTROL.C` ~91). Nothing is asked once the player has met every other player with a unit or a city.
+  //  `CONTROL.C` ~91). Nothing is asked once the player has met every other player with a unit or a city, and then
+  //  `lookRound` asks nothing either until another player is registered.
   lookRoundAll: (player: Player) => void;
 }
 
@@ -79,10 +80,30 @@ export const contactMaker = (
 
       return found;
     },
+    // The players in the registry when `player` was last found, as its turn started, to have no one left to meet
+    //  (civ-clone/web-renderer#1914). While the registry holds just these, no one has come to meet since: a civil war
+    //  or a respawn registers a new player, and a defeated one stays registered. A unit's look round is skipped then.
+    metEveryone = new WeakMap<Player, Player[]>(),
+    hasMetEveryone = (player: Player): boolean => {
+      const players = metEveryone.get(player);
+
+      if (players === undefined) {
+        return false;
+      }
+
+      const entries = dependencies.playerRegistry.entries();
+
+      return (
+        entries.length === players.length &&
+        entries.every(
+          (entry: Player, index: number) => entry === players[index]
+        )
+      );
+    },
     lookRound = (unit: Unit): void => {
       const player = unit.player();
 
-      if (isBarbarian(player)) {
+      if (isBarbarian(player) || hasMetEveryone(player)) {
         return;
       }
 
@@ -124,9 +145,17 @@ export const contactMaker = (
     maker: ContactMaker = {
       lookRound,
       lookRoundAll: (player: Player): void => {
-        if (isBarbarian(player) || !leftToMeet(player)) {
+        if (isBarbarian(player)) {
           return;
         }
+
+        if (!leftToMeet(player)) {
+          metEveryone.set(player, [...dependencies.playerRegistry.entries()]);
+
+          return;
+        }
+
+        metEveryone.delete(player);
 
         dependencies.unitRegistry.getByPlayer(player).forEach(lookRound);
       },
