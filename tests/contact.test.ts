@@ -166,6 +166,44 @@ describe('contact, as v474.05 makes it (civ-clone/web-renderer#1811, #1812)', ()
     expect(asked).to.equal(1);
   });
 
+  it('is not looked for after a move once the player has met everyone, until another player is registered (civ-clone/web-renderer#1914)', async (): Promise<void> => {
+    const game = await contactGame(),
+      ours = unitAt(game, Warrior, game.us, 0, 0);
+
+    unitAt(game, Warrior, game.them, 1, 1);
+    game.registerRules();
+
+    let asked = 0;
+
+    game.ruleRegistry.register(
+      new MakesContact(
+        new Effect((): Player[] => {
+          asked++;
+
+          return [];
+        })
+      )
+    );
+
+    // Not yet found to have met everyone: a move looks round.
+    move(game, ours, 0, 1);
+
+    expect(game.inContact()).true;
+    expect(asked).to.equal(1);
+
+    // Found so as its turn starts: a move doesn't.
+    game.ruleRegistry.process(TurnStart, game.us);
+    move(game, ours, 0, 0);
+
+    expect(asked).to.equal(1);
+
+    // A new player (a civil war, a respawn): it looks round again.
+    game.playerRegistry.register(new Player(game.ruleRegistry));
+    move(game, ours, 0, 1);
+
+    expect(asked).to.equal(2);
+  });
+
   it('is made with whoever an add-on’s rule names, made from library-diplomacy’s rule (civ-clone/plugin-culture#13)', async (): Promise<void> => {
     const game = await contactGame();
 
