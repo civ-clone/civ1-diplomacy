@@ -2,9 +2,10 @@ import { declareWar, makePeace } from '../../lib/declareWar';
 import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
 import Acknowledge from '@civ-clone/core-diplomacy/Proposal/Acknowledge';
 import Advance from '@civ-clone/core-science/Advance';
+import AdvanceTerm from '@civ-clone/base-deal-term-advance/AdvanceTerm';
 import CancelTreaty from '@civ-clone/library-diplomacy/Proposals/CancelTreaty';
-import ChoiceMeta from '@civ-clone/core-client/ChoiceMeta';
 import Criterion from '@civ-clone/core-rule/Criterion';
+import Deal from '@civ-clone/core-deal/Deal';
 import DemandTribute from '@civ-clone/library-diplomacy/Proposals/DemandTribute';
 import Dependencies from '../../lib/Dependencies';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
@@ -12,7 +13,6 @@ import Effect from '@civ-clone/core-rule/Effect';
 import ExchangeKnowledge from '@civ-clone/library-diplomacy/Proposals/ExchangeKnowledge';
 import JoinWar from '@civ-clone/library-diplomacy/Proposals/JoinWar';
 import JoinWarWithGift from '@civ-clone/library-diplomacy/Proposals/JoinWarWithGift';
-import Gold from '@civ-clone/base-city-yield-gold/Gold';
 import { IProposal } from '@civ-clone/core-diplomacy/Negotiation/Proposal';
 import { IResolution } from '@civ-clone/core-diplomacy/Proposal/Resolution';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
@@ -20,6 +20,7 @@ import OfferPeace from '@civ-clone/library-diplomacy/Proposals/OfferPeace';
 import OfferPeaceWithGift from '@civ-clone/library-diplomacy/Proposals/OfferPeaceWithGift';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
+import ProposeDeal from '@civ-clone/core-diplomacy/Negotiation/ProposeDeal';
 import Resolved from '@civ-clone/core-diplomacy/Rules/Proposal/Resolved';
 import Vendetta from '@civ-clone/library-diplomacy/Declarations/Vendetta';
 import { hasVendetta } from '@civ-clone/library-diplomacy/lib/holds';
@@ -31,22 +32,18 @@ import {
   knownMeeting,
   negotiationOf,
 } from '@civ-clone/base-diplomacy/lib/meeting';
-import { forgetFought, warCallIn } from '../../lib/warCall';
-import { recordTaken } from '../../lib/exchanged';
+import { forgetFought, payForCall, warCallIn } from '../../lib/warCall';
+import { pickAdvance, recordTaken } from '../../lib/exchanged';
 import { withdrawOnPeace } from '../../lib/withdraw';
 
-declare global {
-  interface ChoiceMetaDataMap {
-    'diplomacy.exchange-knowledge': typeof Advance;
-  }
-}
-
-// What each answer in a meeting does (`Rules/Negotiation/step`).
+// What each answer in a meeting means (`Rules/Negotiation/step`). What an accepted proposal gives is its deal's, given by
+//  the time these rules hear of it (`Rules/Deal/terms`). One that put no deal, as a proposal in a game saved before there
+//  were any, has it given here.
 export const getRules = (
   dependencies: Dependencies,
   random: () => number
 ): Resolved[] => {
-  const { clientRegistry, playerResearchRegistry, ruleRegistry } = dependencies,
+  const { playerResearchRegistry, ruleRegistry } = dependencies,
     accepted = (ProposalType: new (...args: any[]) => IProposal) =>
       new Criterion(
         (resolution: IResolution, proposal: IProposal): boolean =>
@@ -63,21 +60,27 @@ export const getRules = (
           )
       );
 
+  // What was given as `proposal` was accepted, or `null` if it put no deal.
+  const given = (proposal: IProposal): Deal | null =>
+    (proposal as ProposeDeal).settled();
+
   return [
     new Resolved(
       'civ1-diplomacy:proposal/resolved/peace',
       accepted(OfferPeace),
       new Effect(
         async (resolution: IResolution, proposal: IProposal): Promise<void> => {
-          if (proposal instanceof OfferPeaceWithGift) {
-            proposal
-              .gifts()
-              .forEach((gift) =>
-                give(dependencies, gift, proposal.by(), resolution.by())
-              );
-          }
+          if (given(proposal) === null) {
+            if (proposal instanceof OfferPeaceWithGift) {
+              proposal
+                .gifts()
+                .forEach((gift) =>
+                  give(dependencies, gift, proposal.by(), resolution.by())
+                );
+            }
 
-          makePeace(dependencies, proposal.by(), resolution.by());
+            makePeace(dependencies, proposal.by(), resolution.by());
+          }
 
           // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
           //  offer is accepted, as in Civ1, even between two already at peace.
@@ -104,27 +107,21 @@ export const getRules = (
             person = resolution.by(),
             enemy = (proposal as JoinWar).against();
 
-          if (proposal instanceof JoinWarWithGift) {
-            const gold = proposal.gift().value(),
-              treasury = dependencies.playerTreasuryRegistry.getByPlayerAndType(
-                caller,
-                Gold
-              );
-
-            treasury.subtract(Math.min(gold, Math.max(treasury.value(), 0)));
-            dependencies.playerTreasuryRegistry
-              .getByPlayerAndType(person, Gold)
-              .add(gold);
-          }
-
           // Only the relation changes (`relation_set`): the caller's units near the person's cities stay, as a peace
           //  made in an audience would withdraw them (`make_peace`, `AUDIENCE.C` ~773-789).
-          makePeace(dependencies, caller, person);
-          forgetFought(dependencies, caller, person);
+          if (given(proposal) === null) {
+            if (proposal instanceof JoinWarWithGift) {
+              payForCall(dependencies, caller, person, proposal.gift().value());
+            }
 
-          activeDeclarations(dependencies, Peace, person, enemy).forEach(
-            (peace) => peace.expire(person)
-          );
+            makePeace(dependencies, caller, person);
+
+            activeDeclarations(dependencies, Peace, person, enemy).forEach(
+              (peace) => peace.expire(person)
+            );
+          }
+
+          forgetFought(dependencies, caller, person);
 
           if (!hasVendetta(enemy, person, dependencies.interactionRegistry)) {
             dependencies.interactionRegistry.register(
@@ -140,12 +137,14 @@ export const getRules = (
       accepted(DemandTribute),
       new Effect(
         async (resolution: IResolution, proposal: IProposal): Promise<void> => {
-          give(
-            dependencies,
-            (proposal as DemandTribute).tribute(),
-            resolution.by(),
-            proposal.by()
-          );
+          if (given(proposal) === null) {
+            give(
+              dependencies,
+              (proposal as DemandTribute).tribute(),
+              resolution.by(),
+              proposal.by()
+            );
+          }
 
           calm(proposal);
         }
@@ -162,12 +161,14 @@ export const getRules = (
           const enemy = (proposal as CancelTreaty).with(),
             meeting = knownMeeting(negotiationOf(proposal));
 
-          activeDeclarations(
-            dependencies,
-            Peace,
-            resolution.by(),
-            enemy
-          ).forEach((peace) => peace.expire(resolution.by()));
+          if (given(proposal) === null) {
+            activeDeclarations(
+              dependencies,
+              Peace,
+              resolution.by(),
+              enemy
+            ).forEach((peace) => peace.expire(resolution.by()));
+          }
 
           if (
             !hasVendetta(
@@ -195,26 +196,35 @@ export const getRules = (
       accepted(ExchangeKnowledge),
       new Effect(
         async (resolution: IResolution, proposal: IProposal): Promise<void> => {
-          // `resolution.by()` agreed to the exchange; each side picks what it takes.
-          const [by, other] = [resolution.by(), resolution.for()[0]],
-            choose = (player: Player, from: Player) =>
-              clientRegistry.getByPlayer(player).chooseFromList(
-                new ChoiceMeta(
+          const exchanged = given(proposal);
+
+          if (exchanged !== null) {
+            exchanged.terms().forEach((term): void => {
+              if (term instanceof AdvanceTerm) {
+                recordTaken(proposal, term.to(), term.advance());
+              }
+            });
+          } else {
+            // `resolution.by()` agreed to the exchange; each side picks what it takes.
+            const [by, other] = [resolution.by(), resolution.for()[0]],
+              choose = (player: Player, from: Player) =>
+                pickAdvance(
+                  dependencies,
+                  player,
                   advancesLacked(dependencies, from, player).map((advance) =>
-                    advance.sourceClass()
+                    advance.sourceClass<typeof Advance>()
                   ),
-                  'diplomacy.exchange-knowledge',
-                  resolution
-                )
-              ),
-            byAdvance = await choose(by, other),
-            otherAdvance = await choose(other, by);
+                  resolution as Accept
+                ),
+              byAdvance = await choose(by, other),
+              otherAdvance = await choose(other, by);
 
-          playerResearchRegistry.getByPlayer(by).addAdvance(byAdvance);
-          playerResearchRegistry.getByPlayer(other).addAdvance(otherAdvance);
+            playerResearchRegistry.getByPlayer(by).addAdvance(byAdvance);
+            playerResearchRegistry.getByPlayer(other).addAdvance(otherAdvance);
 
-          recordTaken(proposal, by, byAdvance);
-          recordTaken(proposal, other, otherAdvance);
+            recordTaken(proposal, by, byAdvance);
+            recordTaken(proposal, other, otherAdvance);
+          }
 
           calm(proposal);
         }

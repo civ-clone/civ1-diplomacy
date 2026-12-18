@@ -61,6 +61,13 @@ export declare const warCallOf: (
   dependencies: Dependencies,
   negotiation: Negotiation
 ) => WarCall | null;
+/** The gold offered with a call, once it's accepted: the caller pays as much of it as it has, and the person gets it all. */
+export declare const payForCall: (
+  dependencies: Dependencies,
+  caller: Player,
+  person: Player,
+  gold: number
+) => void;
 /** What the meeting steps ask for a call (`MeetingStepRules.warCall`). */
 export declare const warCallTerms: (
   dependencies: Dependencies,

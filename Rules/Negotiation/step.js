@@ -8,6 +8,7 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const Step_1 = require("@civ-clone/core-diplomacy/Rules/Negotiation/Step");
 const audience_1 = require("../../lib/audience");
 const clock_1 = require("../../lib/clock");
+const meetingDeals_1 = require("@civ-clone/base-diplomacy/lib/meetingDeals");
 const meeting_1 = require("../../lib/meeting");
 const standing_1 = require("../../lib/standing");
 const exchanged_1 = require("../../lib/exchanged");
@@ -46,7 +47,8 @@ exports.stepNumbers = {
 //  demand, an exchange or a call to cancel a treaty, accepting peace, and leaving rather than demanding in turn.
 //
 // Nothing here changes the meeting: what has been said so far is read from the negotiation, so the steps can be
-//  asked for as often as a client likes. The answers' effects are in `Rules/Proposal/resolved`.
+//  asked for as often as a client likes. What each proposal gives is its deal's (`Rules/Deal/terms`), and what an answer
+//  means is in `Rules/Proposal/resolved`.
 const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(dependencies, {
     // Whether it's a Diplomat's audience is settled as the meeting is first worked out, so that the request is
     //  taken up by this negotiation and no later one.
@@ -67,6 +69,8 @@ const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(depe
     // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its
     //  welcome and the reply menu, whether the treaty is an old one or was signed a moment ago.
     carriesOnAfterPeace: true,
+    // What each proposal has the two give, which `Rules/Deal/terms` gives as it's accepted.
+    deals: (0, meetingDeals_1.meetingDeals)(dependencies),
     advanceTaken: (player, advance, negotiation) => new AdvanceTaken_1.default(player, advance, negotiation, dependencies.ruleRegistry),
     takenBy: exchanged_1.takenBy,
 }, exports.stepNumbers).map(([applies, next]) => new Step_1.default(new Criterion_1.default((negotiation) => applies(negotiation) && next(negotiation) !== null), new Effect_1.default((negotiation) => next(negotiation))));

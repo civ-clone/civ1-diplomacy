@@ -4,8 +4,8 @@ exports.getRules = void 0;
 const declareWar_1 = require("../../lib/declareWar");
 const Accept_1 = require("@civ-clone/core-diplomacy/Proposal/Accept");
 const Acknowledge_1 = require("@civ-clone/core-diplomacy/Proposal/Acknowledge");
+const AdvanceTerm_1 = require("@civ-clone/base-deal-term-advance/AdvanceTerm");
 const CancelTreaty_1 = require("@civ-clone/library-diplomacy/Proposals/CancelTreaty");
-const ChoiceMeta_1 = require("@civ-clone/core-client/ChoiceMeta");
 const Criterion_1 = require("@civ-clone/core-rule/Criterion");
 const DemandTribute_1 = require("@civ-clone/library-diplomacy/Proposals/DemandTribute");
 const Dialogue_1 = require("@civ-clone/core-diplomacy/Negotiation/Dialogue");
@@ -13,7 +13,6 @@ const Effect_1 = require("@civ-clone/core-rule/Effect");
 const ExchangeKnowledge_1 = require("@civ-clone/library-diplomacy/Proposals/ExchangeKnowledge");
 const JoinWar_1 = require("@civ-clone/library-diplomacy/Proposals/JoinWar");
 const JoinWarWithGift_1 = require("@civ-clone/library-diplomacy/Proposals/JoinWarWithGift");
-const Gold_1 = require("@civ-clone/base-city-yield-gold/Gold");
 const OfferPeace_1 = require("@civ-clone/library-diplomacy/Proposals/OfferPeace");
 const OfferPeaceWithGift_1 = require("@civ-clone/library-diplomacy/Proposals/OfferPeaceWithGift");
 const Peace_1 = require("@civ-clone/base-diplomacy-declaration-peace/Peace");
@@ -27,19 +26,25 @@ const meeting_1 = require("@civ-clone/base-diplomacy/lib/meeting");
 const warCall_1 = require("../../lib/warCall");
 const exchanged_1 = require("../../lib/exchanged");
 const withdraw_1 = require("../../lib/withdraw");
-// What each answer in a meeting does (`Rules/Negotiation/step`).
+// What each answer in a meeting means (`Rules/Negotiation/step`). What an accepted proposal gives is its deal's, given by
+//  the time these rules hear of it (`Rules/Deal/terms`). One that put no deal, as a proposal in a game saved before there
+//  were any, has it given here.
 const getRules = (dependencies, random) => {
-    const { clientRegistry, playerResearchRegistry, ruleRegistry } = dependencies, accepted = (ProposalType) => new Criterion_1.default((resolution, proposal) => resolution instanceof Accept_1.default && proposal instanceof ProposalType), acknowledged = (...keys) => new Criterion_1.default((resolution, proposal) => resolution instanceof Acknowledge_1.default &&
+    const { playerResearchRegistry, ruleRegistry } = dependencies, accepted = (ProposalType) => new Criterion_1.default((resolution, proposal) => resolution instanceof Accept_1.default && proposal instanceof ProposalType), acknowledged = (...keys) => new Criterion_1.default((resolution, proposal) => resolution instanceof Acknowledge_1.default &&
         proposal instanceof Dialogue_1.default &&
         keys.some((key) => proposal.key() === key || proposal.key().startsWith(`${key}.`)));
+    // What was given as `proposal` was accepted, or `null` if it put no deal.
+    const given = (proposal) => proposal.settled();
     return [
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/peace', accepted(OfferPeace_1.default), new Effect_1.default(async (resolution, proposal) => {
-            if (proposal instanceof OfferPeaceWithGift_1.default) {
-                proposal
-                    .gifts()
-                    .forEach((gift) => (0, knowledge_1.give)(dependencies, gift, proposal.by(), resolution.by()));
+            if (given(proposal) === null) {
+                if (proposal instanceof OfferPeaceWithGift_1.default) {
+                    proposal
+                        .gifts()
+                        .forEach((gift) => (0, knowledge_1.give)(dependencies, gift, proposal.by(), resolution.by()));
+                }
+                (0, declareWar_1.makePeace)(dependencies, proposal.by(), resolution.by());
             }
-            (0, declareWar_1.makePeace)(dependencies, proposal.by(), resolution.by());
             // On Chieftain, the computer player's units leave the person's cities alone (`lib/withdraw`): whenever the
             //  offer is accepted, as in Civ1, even between two already at peace.
             (0, withdraw_1.withdrawOnPeace)(dependencies, proposal.by(), resolution.by());
@@ -52,31 +57,33 @@ const getRules = (dependencies, random) => {
             proposal instanceof JoinWar_1.default &&
             (0, warCall_1.warCallIn)(dependencies, (0, meeting_1.negotiationOf)(proposal)) !== null), new Effect_1.default(async (resolution, proposal) => {
             const caller = proposal.by(), person = resolution.by(), enemy = proposal.against();
-            if (proposal instanceof JoinWarWithGift_1.default) {
-                const gold = proposal.gift().value(), treasury = dependencies.playerTreasuryRegistry.getByPlayerAndType(caller, Gold_1.default);
-                treasury.subtract(Math.min(gold, Math.max(treasury.value(), 0)));
-                dependencies.playerTreasuryRegistry
-                    .getByPlayerAndType(person, Gold_1.default)
-                    .add(gold);
-            }
             // Only the relation changes (`relation_set`): the caller's units near the person's cities stay, as a peace
             //  made in an audience would withdraw them (`make_peace`, `AUDIENCE.C` ~773-789).
-            (0, declareWar_1.makePeace)(dependencies, caller, person);
+            if (given(proposal) === null) {
+                if (proposal instanceof JoinWarWithGift_1.default) {
+                    (0, warCall_1.payForCall)(dependencies, caller, person, proposal.gift().value());
+                }
+                (0, declareWar_1.makePeace)(dependencies, caller, person);
+                (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, person, enemy).forEach((peace) => peace.expire(person));
+            }
             (0, warCall_1.forgetFought)(dependencies, caller, person);
-            (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, person, enemy).forEach((peace) => peace.expire(person));
             if (!(0, holds_1.hasVendetta)(enemy, person, dependencies.interactionRegistry)) {
                 dependencies.interactionRegistry.register(new Vendetta_1.default(enemy, person, new Never_1.default(), ruleRegistry));
             }
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/tribute', accepted(DemandTribute_1.default), new Effect_1.default(async (resolution, proposal) => {
-            (0, knowledge_1.give)(dependencies, proposal.tribute(), resolution.by(), proposal.by());
+            if (given(proposal) === null) {
+                (0, knowledge_1.give)(dependencies, proposal.tribute(), resolution.by(), proposal.by());
+            }
             (0, meeting_1.calm)(proposal);
         })),
         // The other player cancels its treaty with the computer player's enemy, who won't forget it. Half the time the
         //  computer player then waives its tribute (L853-930).
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/cancel-treaty', accepted(CancelTreaty_1.default), new Effect_1.default(async (resolution, proposal) => {
             const enemy = proposal.with(), meeting = (0, meeting_1.knownMeeting)((0, meeting_1.negotiationOf)(proposal));
-            (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, resolution.by(), enemy).forEach((peace) => peace.expire(resolution.by()));
+            if (given(proposal) === null) {
+                (0, declareWar_2.activeDeclarations)(dependencies, Peace_1.default, resolution.by(), enemy).forEach((peace) => peace.expire(resolution.by()));
+            }
             if (!(0, holds_1.hasVendetta)(enemy, resolution.by(), dependencies.interactionRegistry)) {
                 dependencies.interactionRegistry.register(new Vendetta_1.default(enemy, resolution.by(), new Never_1.default(), ruleRegistry));
             }
@@ -86,12 +93,22 @@ const getRules = (dependencies, random) => {
             }
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/exchange-knowledge', accepted(ExchangeKnowledge_1.default), new Effect_1.default(async (resolution, proposal) => {
-            // `resolution.by()` agreed to the exchange; each side picks what it takes.
-            const [by, other] = [resolution.by(), resolution.for()[0]], choose = (player, from) => clientRegistry.getByPlayer(player).chooseFromList(new ChoiceMeta_1.default((0, knowledge_1.advancesLacked)(dependencies, from, player).map((advance) => advance.sourceClass()), 'diplomacy.exchange-knowledge', resolution)), byAdvance = await choose(by, other), otherAdvance = await choose(other, by);
-            playerResearchRegistry.getByPlayer(by).addAdvance(byAdvance);
-            playerResearchRegistry.getByPlayer(other).addAdvance(otherAdvance);
-            (0, exchanged_1.recordTaken)(proposal, by, byAdvance);
-            (0, exchanged_1.recordTaken)(proposal, other, otherAdvance);
+            const exchanged = given(proposal);
+            if (exchanged !== null) {
+                exchanged.terms().forEach((term) => {
+                    if (term instanceof AdvanceTerm_1.default) {
+                        (0, exchanged_1.recordTaken)(proposal, term.to(), term.advance());
+                    }
+                });
+            }
+            else {
+                // `resolution.by()` agreed to the exchange; each side picks what it takes.
+                const [by, other] = [resolution.by(), resolution.for()[0]], choose = (player, from) => (0, exchanged_1.pickAdvance)(dependencies, player, (0, knowledge_1.advancesLacked)(dependencies, from, player).map((advance) => advance.sourceClass()), resolution), byAdvance = await choose(by, other), otherAdvance = await choose(other, by);
+                playerResearchRegistry.getByPlayer(by).addAdvance(byAdvance);
+                playerResearchRegistry.getByPlayer(other).addAdvance(otherAdvance);
+                (0, exchanged_1.recordTaken)(proposal, by, byAdvance);
+                (0, exchanged_1.recordTaken)(proposal, other, otherAdvance);
+            }
             (0, meeting_1.calm)(proposal);
         })),
         new Resolved_1.default('civ1-diplomacy:proposal/resolved/declare-war', acknowledged('declare-war', 'computer.war'), new Effect_1.default(async (resolution, proposal) => (0, declareWar_1.declareWar)(dependencies, proposal.by(), resolution.by()))),

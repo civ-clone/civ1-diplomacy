@@ -310,6 +310,24 @@ export const warCallOf = (
   return call;
 };
 
+/** The gold offered with a call, once it's accepted: the caller pays as much of it as it has, and the person gets it all. */
+export const payForCall = (
+  dependencies: Dependencies,
+  caller: Player,
+  person: Player,
+  gold: number
+): void => {
+  const treasury = dependencies.playerTreasuryRegistry.getByPlayerAndType(
+    caller,
+    Gold
+  );
+
+  treasury.subtract(Math.min(gold, Math.max(treasury.value(), 0)));
+  dependencies.playerTreasuryRegistry
+    .getByPlayerAndType(person, Gold)
+    .add(gold);
+};
+
 /** What the meeting steps ask for a call (`MeetingStepRules.warCall`). */
 export const warCallTerms = (
   dependencies: Dependencies,

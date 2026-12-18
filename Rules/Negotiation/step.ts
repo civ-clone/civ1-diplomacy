@@ -13,6 +13,7 @@ import Player from '@civ-clone/core-player/Player';
 import Step from '@civ-clone/core-diplomacy/Rules/Negotiation/Step';
 import { diplomatAudience } from '../../lib/audience';
 import { mayDemand } from '../../lib/clock';
+import { meetingDeals } from '@civ-clone/base-diplomacy/lib/meetingDeals';
 import { meetingFor } from '../../lib/meeting';
 import { republican } from '../../lib/standing';
 import { takenBy } from '../../lib/exchanged';
@@ -53,7 +54,8 @@ export const stepNumbers: MeetingStepNumbers = {
 //  demand, an exchange or a call to cancel a treaty, accepting peace, and leaving rather than demanding in turn.
 //
 // Nothing here changes the meeting: what has been said so far is read from the negotiation, so the steps can be
-//  asked for as often as a client likes. The answers' effects are in `Rules/Proposal/resolved`.
+//  asked for as often as a client likes. What each proposal gives is its deal's (`Rules/Deal/terms`), and what an answer
+//  means is in `Rules/Proposal/resolved`.
 export const getRules = (
   dependencies: Dependencies,
   random: () => number
@@ -84,6 +86,8 @@ export const getRules = (
       // civd `AUDIENCE.C` `closing:`: with a treaty in place and the leader not hostile, the audience goes on to its
       //  welcome and the reply menu, whether the treaty is an old one or was signed a moment ago.
       carriesOnAfterPeace: true,
+      // What each proposal has the two give, which `Rules/Deal/terms` gives as it's accepted.
+      deals: meetingDeals(dependencies),
       advanceTaken: (
         player: Player,
         advance: typeof Advance,

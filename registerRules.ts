@@ -10,6 +10,7 @@ import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
 import playerVisibilityChanged from './Rules/Player/visibility-changed';
 import proposalResolved from './Rules/Proposal/resolved';
+import registerDealTerms from './Rules/Deal/terms';
 import interactionCreated from './Rules/Interaction/created';
 import unitDefeated from './Rules/Unit/defeated';
 import unitDetonated from './Rules/Unit/detonated';
@@ -49,6 +50,8 @@ export const register = (game: Game): void => {
       ruleRegistry: game.rules,
       turn: game.turn,
     };
+
+  registerDealTerms(game, dependencies);
 
   game.rules.register(
     ...cityCaptured(game.interactions, sightingDependencies),
