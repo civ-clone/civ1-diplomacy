@@ -50,7 +50,7 @@ describe('how two computer players’ meeting ends', (): void => {
       ).talk()
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Rival'],
+        relations: ['+ Peace Computer and Rival, for ever'],
         "Computer's advances": ['+ Writing'],
         "Rival's advances": ['+ Wheel'],
       },
@@ -61,7 +61,7 @@ describe('how two computer players’ meeting ends', (): void => {
         'Rival: Acknowledge "computer.peace"',
         '> Computer learns Writing',
         '> Rival learns Wheel',
-        '> Peace of Computer and Rival',
+        '> Peace Computer and Rival',
         'Computer: Terminate',
       ],
       meetAgainIn: 3,
@@ -71,13 +71,13 @@ describe('how two computer players’ meeting ends', (): void => {
   it('in peace, with no advance given when only one has one to give', async (): Promise<void> => {
     expect(await (await talksGame(pair(1, { advances: [Bronze] }))).talk()).eql(
       {
-        changes: { relations: ['+ Peace Computer and Rival'] },
+        changes: { relations: ['+ Peace Computer and Rival, for ever'] },
         log: [
           'Computer: Initiate',
           'Rival: Accept Initiate [Accept, Decline]',
           'Computer: "computer.peace"',
           'Rival: Acknowledge "computer.peace"',
-          '> Peace of Computer and Rival',
+          '> Peace Computer and Rival',
           'Computer: Terminate',
         ],
         meetAgainIn: 3,
@@ -91,10 +91,10 @@ describe('how two computer players’ meeting ends', (): void => {
           )
         ).talk()
       ).changes
-    ).eql({ relations: ['+ Peace Computer and Rival'] });
+    ).eql({ relations: ['+ Peace Computer and Rival, for ever'] });
   });
 
-  it('in the peace they have, each learning an advance again', async (): Promise<void> => {
+  it('in the peace they have, still swapping advances', async (): Promise<void> => {
     const game = await talksGame(
       pair(1, { advances: [Bronze, Wheel] }, { advances: [Alphabet] })
     );
@@ -130,7 +130,7 @@ describe('how two computer players’ meeting ends', (): void => {
         relations: [
           '- FoughtRecord Computer to Rival',
           '- FoughtRecord Rival to Computer',
-          '+ Peace Computer and Rival',
+          '+ Peace Computer and Rival, for ever',
         ],
       },
       log: [
@@ -138,7 +138,7 @@ describe('how two computer players’ meeting ends', (): void => {
         'Rival: Accept Initiate [Accept, Decline]',
         'Computer: "computer.peace"',
         'Rival: Acknowledge "computer.peace"',
-        '> Peace of Computer and Rival',
+        '> Peace Computer and Rival',
         'Computer: Terminate',
       ],
       meetAgainIn: 3,
@@ -148,7 +148,7 @@ describe('how two computer players’ meeting ends', (): void => {
   it('in peace on Chieftain, with no unit withdrawn', async (): Promise<void> => {
     expect(
       (await (await talksGame(pair(1), { chieftain: true })).talk()).changes
-    ).eql({ relations: ['+ Peace Computer and Rival'] });
+    ).eql({ relations: ['+ Peace Computer and Rival, for ever'] });
   });
 
   it('in war, at first contact', async (): Promise<void> => {
@@ -159,13 +159,13 @@ describe('how two computer players’ meeting ends', (): void => {
         )
       ).talk()
     ).eql({
-      changes: { relations: ['+ War Computer to Rival'] },
+      changes: { relations: ['+ War Computer to Rival, for ever'] },
       log: [
         'Computer: Initiate',
         'Rival: Accept Initiate [Accept, Decline]',
         'Computer: "computer.war"',
         'Rival: Acknowledge "computer.war"',
-        '> War of Computer and Rival',
+        '> War Computer to Rival',
         '> Computer declares war on Rival (treaty level 1)',
         'Computer: Terminate',
       ],
@@ -182,7 +182,10 @@ describe('how two computer players’ meeting ends', (): void => {
 
     expect(await game.talk()).eql({
       changes: {
-        relations: ['- Peace Computer and Rival', '+ War Computer to Rival'],
+        relations: [
+          '- Peace Computer and Rival, for ever',
+          '+ War Computer to Rival, for ever',
+        ],
       },
       log: [
         'Computer: Initiate',
@@ -192,7 +195,7 @@ describe('how two computer players’ meeting ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Computer and Rival: Computer',
         '> player:declaration-expired: Computer: Peace of Computer and Rival: Computer',
         '> player:declaration-expired: Rival: Peace of Computer and Rival: Computer',
-        '> War of Computer and Rival',
+        '> War Computer to Rival',
         '> Computer declares war on Rival (treaty level 3)',
         'Computer: Terminate',
       ],
@@ -206,13 +209,13 @@ describe('how two computer players’ meeting ends', (): void => {
         await talksGame(pair(40))
       ).talk({}, { between: ['Rival', 'Computer'] })
     ).eql({
-      changes: { relations: ['+ War Rival to Computer'] },
+      changes: { relations: ['+ War Rival to Computer, for ever'] },
       log: [
         'Rival: Initiate',
         'Computer: Accept Initiate [Accept, Decline]',
         'Rival: "computer.war"',
         'Computer: Acknowledge "computer.war"',
-        '> War of Computer and Rival',
+        '> War Rival to Computer',
         '> Rival declares war on Computer (treaty level 1)',
         'Rival: Terminate',
       ],
@@ -224,7 +227,7 @@ describe('how two computer players’ meeting ends', (): void => {
     expect(
       (await (await talksGame(pair(40, { government: Republic }))).talk())
         .changes
-    ).eql({ relations: ['+ Peace Computer and Rival'] });
+    ).eql({ relations: ['+ Peace Computer and Rival, for ever'] });
   });
 
   it('with nothing done, where one wants war and they have met with no peace to break', async (): Promise<void> => {
@@ -245,7 +248,7 @@ describe('how two computer players’ meeting ends', (): void => {
     });
   });
 
-  it('with nothing done, and never to meet again, where either holds a Vendetta', async (): Promise<void> => {
+  it('with nothing done, and not to meet for 40 turns at least, where either holds a Vendetta', async (): Promise<void> => {
     const held = await talksGame(
         pair(1, { advances: [Bronze] }, { advances: [Alphabet] })
       ),

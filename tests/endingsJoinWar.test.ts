@@ -53,10 +53,10 @@ describe('how a call to join a war ends', (): void => {
     expect(await (await called()).talk({ JoinWarWithGift: 'Accept' })).eql({
       changes: {
         relations: [
-          '- Peace Enemy and Person',
+          '- Peace Enemy and Person, for ever',
           '- WarCall Computer to Person against Enemy, 150 gold, waiting',
-          '+ Peace Computer and Person',
-          '+ Vendetta Enemy to Person',
+          '+ Peace Computer and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
           '+ WarCall Computer to Person against Enemy, 150 gold, made',
         ],
         "Computer's gold": [350, 200],
@@ -67,10 +67,13 @@ describe('how a call to join a war ends', (): void => {
         'Person: Accept Initiate [Accept, Decline]',
         'Computer: JoinWarWithGift against Enemy: 150 gold',
         'Person: Accept JoinWarWithGift [Decline, Accept]',
-        '> Peace of Computer and Person',
+        "> Computer's gold: 350 to 200",
+        "> Person's gold: 10 to 160",
+        '> Peace Computer and Person',
         '> diplomacy:declaration-expired: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
+        '> Vendetta Enemy to Person',
         'Computer: Terminate',
       ],
       meetAgainIn: 0,
@@ -83,10 +86,10 @@ describe('how a call to join a war ends', (): void => {
         .changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
+        '- Peace Enemy and Person, for ever',
         '- WarCall Computer to Person against Enemy, 50 gold, waiting',
-        '+ Peace Computer and Person',
-        '+ Vendetta Enemy to Person',
+        '+ Peace Computer and Person, for ever',
+        '+ Vendetta Enemy to Person, for ever',
         '+ WarCall Computer to Person against Enemy, 50 gold, made',
       ],
       "Computer's gold": [30, 0],
@@ -100,10 +103,10 @@ describe('how a call to join a war ends', (): void => {
         .changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
+        '- Peace Enemy and Person, for ever',
         '- WarCall Computer to Person against Enemy, 50 gold, waiting',
-        '+ Peace Computer and Person',
-        '+ Vendetta Enemy to Person',
+        '+ Peace Computer and Person, for ever',
+        '+ Vendetta Enemy to Person, for ever',
         '+ WarCall Computer to Person against Enemy, 50 gold, made',
       ],
       "Person's gold": [10, 60],
@@ -133,10 +136,10 @@ describe('how a call to join a war ends', (): void => {
     expect(await (await called({ enemy: 3 })).talk({ JoinWar: 'Accept' })).eql({
       changes: {
         relations: [
-          '- Peace Enemy and Person',
+          '- Peace Enemy and Person, for ever',
           '- WarCall Computer to Person against Enemy, 0 gold, waiting',
-          '+ Peace Computer and Person',
-          '+ Vendetta Enemy to Person',
+          '+ Peace Computer and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
           '+ WarCall Computer to Person against Enemy, 0 gold, made',
         ],
       },
@@ -145,10 +148,11 @@ describe('how a call to join a war ends', (): void => {
         'Person: Accept Initiate [Accept, Decline]',
         'Computer: JoinWar against Enemy',
         'Person: Accept JoinWar [Decline, Accept]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         '> diplomacy:declaration-expired: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
+        '> Vendetta Enemy to Person',
         'Computer: Terminate',
       ],
       meetAgainIn: 32,
@@ -208,10 +212,10 @@ describe('how a call to join a war ends', (): void => {
     ).eql({
       changes: {
         relations: [
-          '- Peace Enemy and Person',
+          '- Peace Enemy and Person, for ever',
           '- WarCall Computer to Person against Enemy, 150 gold, waiting',
-          '+ Peace Computer and Person',
-          '+ Vendetta Enemy to Person',
+          '+ Peace Computer and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
           '+ WarCall Computer to Person against Enemy, 150 gold, made',
         ],
         "Computer's gold": [350, 200],
@@ -225,7 +229,10 @@ describe('how a call to join a war ends', (): void => {
         '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
         'Person: Accept JoinWarWithGift [Decline, Accept]',
-        '> Peace of Computer and Person',
+        "> Computer's gold: 350 to 200",
+        "> Person's gold: 10 to 160",
+        '> Peace Computer and Person',
+        '> Vendetta Enemy to Person',
         'Computer: Terminate',
       ],
       meetAgainIn: 0,
@@ -246,7 +253,7 @@ describe('how a call to join a war ends', (): void => {
       ).changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
+        '- Peace Enemy and Person, for ever',
         '- WarCall Computer to Person against Enemy, 150 gold, waiting',
         '+ WarCall Computer to Person against Enemy, 150 gold, made',
       ],
@@ -273,9 +280,9 @@ describe('how a call to join a war ends', (): void => {
       ).changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
+        '- Peace Enemy and Person, for ever',
         '- WarCall Computer to Person against Enemy, 150 gold, waiting',
-        '+ Vendetta Enemy to Person',
+        '+ Vendetta Enemy to Person, for ever',
         '+ WarCall Computer to Person against Enemy, 150 gold, made',
       ],
       "Computer's gold": [350, 200],
@@ -316,10 +323,10 @@ describe('how a call to join a war ends', (): void => {
       ).changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
+        '- Peace Enemy and Person, for ever',
         '- WarCall Computer to Person against Enemy, 150 gold, waiting',
-        '+ Peace Computer and Person',
-        '+ Vendetta Enemy to Person',
+        '+ Peace Computer and Person, for ever',
+        '+ Vendetta Enemy to Person, for ever',
         '+ WarCall Computer to Person against Enemy, 150 gold, made',
       ],
       "Computer's gold": [350, 200],

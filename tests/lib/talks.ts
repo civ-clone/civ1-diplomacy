@@ -1,5 +1,4 @@
 import AIClient from '@civ-clone/core-ai-client/AIClient';
-import Alliance from '@civ-clone/library-diplomacy/Declarations/Alliance';
 import Advance from '@civ-clone/core-science/Advance';
 import AdvanceTaken from '../../Dialogues/AdvanceTaken';
 import CancelTreaty from '@civ-clone/library-diplomacy/Proposals/CancelTreaty';
@@ -10,6 +9,7 @@ import Civilization from '@civ-clone/core-civilization/Civilization';
 import Client from '@civ-clone/core-client/Client';
 import Complete from '@civ-clone/core-science/Rules/Complete';
 import Created from '@civ-clone/core-diplomacy/Rules/Interaction/Created';
+import Cost from '@civ-clone/core-science/Rules/Cost';
 import Criterion from '@civ-clone/core-rule/Criterion';
 import Declaration from '@civ-clone/core-diplomacy/Declaration';
 import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
@@ -41,6 +41,7 @@ import Player from '@civ-clone/core-player/Player';
 import PlayerGovernment from '@civ-clone/core-government/PlayerGovernment';
 import PlayerResearch from '@civ-clone/core-science/PlayerResearch';
 import PlayerTreasury from '@civ-clone/core-treasury/PlayerTreasury';
+import { Research } from '@civ-clone/core-science/Yields';
 import Resolution from '@civ-clone/core-diplomacy/Proposal/Resolution';
 import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
 import TurnStart from '@civ-clone/core-player/Rules/TurnStart';
@@ -75,6 +76,8 @@ export interface Side {
   gold?: number;
   government?: typeof Government;
   advances?: (typeof Advance)[];
+  // What it is researching, and how far it has got.
+  researching?: [advance: typeof Advance, progress: number];
   // Where each unit stands, and its attack and defence.
   units?: [x: number, y: number, attack: number, defence: number][];
   cities?: [x: number, y: number][];
@@ -89,8 +92,7 @@ export type Answers = { [proposal: string]: string | string[] };
 export type Changes = { [what: string]: unknown[] };
 
 export interface Outcome {
-  // Each step taken, with the steps it was picked from where there was a choice, and after `>` what it did that a
-  //  game hears of.
+  // Each step taken, with the steps it was picked from where there was a choice, and after `>` what it did, in order.
   log: string[];
   changes: Changes;
   // How many turns after the talks the two may next meet.
@@ -106,6 +108,33 @@ export class RecordingEngine extends Engine {
     this._heard(String(event), ...args);
 
     return super.emit(event, ...args);
+  }
+}
+
+// A number, or a yield.
+type Amount = Parameters<PlayerTreasury['add']>[0];
+
+// Says each change to a treasury as it happens.
+class RecordingTreasury extends PlayerTreasury {
+  heard: (from: number, to: number) => void = () => {};
+
+  add(value: Amount): void {
+    this._change(value, () => super.add(value));
+  }
+
+  subtract(value: Amount): void {
+    this._change(value, () => super.subtract(value));
+  }
+
+  // A yield is added, or taken, by its value, which comes through here again.
+  private _change(value: Amount, change: () => void): void {
+    const was = this.value();
+
+    change();
+
+    if (typeof value === 'number' && this.value() !== was) {
+      this.heard(was, this.value());
+    }
   }
 }
 
@@ -216,6 +245,13 @@ export const talksGame = async (
       interaction.players().map(nameOf).sort().join(' and '),
     oneWay = (interaction: IInteraction): string =>
       interaction.players().map(nameOf).join(' to '),
+    // A declaration one player makes to another names them in that order; one both hold, in neither's.
+    declarationName = (interaction: IInteraction): string =>
+      interaction instanceof Vendetta ||
+      interaction instanceof ShamPeace ||
+      interaction instanceof War
+        ? `${interaction.constructor.name} ${oneWay(interaction)}`
+        : `${interaction.constructor.name} ${both(interaction)}`,
     unitName = (unit: Unit): string => {
       const tile = unit.tile();
 
@@ -238,10 +274,8 @@ export const talksGame = async (
     }),
     { rules } = game,
     strengths = new WeakMap<Unit, { attack: number; defence: number }>(),
-    // What each computer player or person was asked to pick from, and picks, by the player's name: the first unless
-    //  the test says.
-    picks = new Map<string, typeof Advance>(),
-    picked: string[] = [];
+    // What each player picks, by its name, when it's asked to: the first it may, unless the test says.
+    picks = new Map<string, typeof Advance>();
 
   turn.set(on);
 
@@ -268,6 +302,7 @@ export const talksGame = async (
       game.transports,
       game.unitLosses
     ),
+    new Cost(new Effect((): number => 100)),
     new MilitaryStrength(
       new Effect(
         (unit: Unit) => strengths.get(unit) ?? { attack: 0, defence: 0 }
@@ -284,7 +319,7 @@ export const talksGame = async (
       ClientType = side.person ? Client : AIClient,
       client = new ClientType(player),
       research = new PlayerResearch(player, game.advances, rules),
-      treasury = new PlayerTreasury(player, Gold, game.cityBuilds, rules);
+      treasury = new RecordingTreasury(player, Gold, game.cityBuilds, rules);
 
     names.set(player, side.name);
     player.setCivilization(new CivilizationType());
@@ -296,7 +331,7 @@ export const talksGame = async (
           .map((choice: any): typeof Advance => choice.value()),
         choice = picks.get(side.name) ?? choices[0];
 
-      picked.push(
+      heard(
         `${side.name} picks ${choice.name} of ${choices
           .map(({ name }: typeof Advance) => name)
           .join(', ')} (${meta.key()})`
@@ -308,11 +343,21 @@ export const talksGame = async (
     game.clients.register(client);
 
     treasury.set(side.gold ?? 0);
+    treasury.heard = (from: number, to: number): void =>
+      heard(`${side.name}'s gold: ${from} to ${to}`);
     game.playerTreasuries.register(treasury);
 
     (side.advances ?? []).forEach((AdvanceType) =>
       research.addAdvance(AdvanceType)
     );
+
+    if (side.researching) {
+      const [AdvanceType, progress] = side.researching;
+
+      research.research(AdvanceType);
+      research.add(new Research(progress));
+    }
+
     game.playerResearch.register(research);
 
     const government = new PlayerGovernment(
@@ -345,7 +390,7 @@ export const talksGame = async (
 
   register(game);
 
-  // What a game hears of as talks change it: an advance learnt, a treaty or a war made, and a war declared.
+  // What talks change, as they change it: an advance learnt, a declaration made, and a war declared.
   rules.register(
     new Complete(
       new Effect((research: PlayerResearch, advance: Advance): void =>
@@ -355,12 +400,10 @@ export const talksGame = async (
     new Created(
       new Criterion(
         (interaction: Interaction): boolean =>
-          interaction instanceof Declaration &&
-          !(interaction instanceof Vendetta) &&
-          !(interaction instanceof ShamPeace)
+          interaction instanceof Declaration
       ),
       new Effect((interaction: Interaction): void =>
-        heard(`${interaction.constructor.name} of ${both(interaction)}`)
+        heard(declarationName(interaction))
       )
     ),
     new DeclaredWar(
@@ -399,11 +442,11 @@ export const talksGame = async (
         if (interaction instanceof Declaration) {
           return interaction.active()
             ? [
-                interaction instanceof Vendetta ||
-                interaction instanceof ShamPeace ||
-                interaction instanceof War
-                  ? `${kind} ${oneWay(interaction)}`
-                  : `${kind} ${both(interaction)}`,
+                `${declarationName(interaction)}, ${
+                  interaction.expiry().expiry() === Infinity
+                    ? 'for ever'
+                    : `until turn ${interaction.expiry().expiry()}`
+                }`,
               ]
             : [];
         }
@@ -432,6 +475,13 @@ export const talksGame = async (
             game.playerGovernments.getByPlayer(player(name)).current()
               ?.constructor.name ?? null,
           [`${name}'s advances`]: advances(name),
+          [`${name}'s research`]:
+            game.playerResearch.getByPlayer(player(name)).researching()?.name ??
+            null,
+          [`${name}'s research progress`]: game.playerResearch
+            .getByPlayer(player(name))
+            .progress()
+            .value(),
           [`${name}'s units`]: game.units
             .getByPlayer(player(name))
             .filter((unit: Unit): boolean => !unit.destroyed())
@@ -696,7 +746,6 @@ export const talksGame = async (
 
   return {
     advances,
-    alliance: declare(Alliance),
     askToMeet,
     ceasefire: declare(Ceasefire),
     changesSince,
@@ -727,7 +776,6 @@ export const talksGame = async (
     met,
     meetAgainIn,
     peace: declare(Peace),
-    picked,
     picks,
     player,
     snapshot,

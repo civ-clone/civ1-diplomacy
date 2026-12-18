@@ -48,13 +48,9 @@ describe('how an exchange of knowledge ends', (): void => {
       handover: 'Terminate',
     });
 
-    expect(game.picked).eql([
-      'Person picks Wheel of Bronze, Wheel (diplomacy.exchange-knowledge)',
-      'Computer picks Writing of Alphabet, Writing (diplomacy.exchange-knowledge)',
-    ]);
     expect(outcome).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's advances": ['+ Writing'],
         "Person's advances": ['+ Wheel'],
       },
@@ -65,6 +61,8 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: ExchangeKnowledge: Bronze, Wheel',
         'Person: Accept ExchangeKnowledge [Decline, Accept]',
+        '> Person picks Wheel of Bronze, Wheel (diplomacy.exchange-knowledge)',
+        '> Computer picks Writing of Alphabet, Writing (diplomacy.exchange-knowledge)',
         '> Person learns Wheel',
         '> Computer learns Writing',
         'Computer: "exchange-knowledge.taken" (Writing)',
@@ -75,7 +73,7 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -93,15 +91,9 @@ describe('how an exchange of knowledge ends', (): void => {
         handover: 'Terminate',
       });
 
-    expect(game.picked).eql([
-      'Person picks Bronze of Bronze, Wheel (diplomacy.exchange-knowledge)',
-      'Computer picks Alphabet of Alphabet, Writing (diplomacy.exchange-knowledge)',
-      'Person picks Wheel of Wheel (diplomacy.exchange-knowledge)',
-      'Computer picks Writing of Writing (diplomacy.exchange-knowledge)',
-    ]);
     expect(outcome).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's advances": ['+ Alphabet', '+ Writing'],
         "Person's advances": ['+ Bronze', '+ Wheel'],
       },
@@ -112,19 +104,23 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: ExchangeKnowledge: Bronze, Wheel',
         'Person: Accept ExchangeKnowledge [Decline, Accept]',
+        '> Person picks Bronze of Bronze, Wheel (diplomacy.exchange-knowledge)',
+        '> Computer picks Alphabet of Alphabet, Writing (diplomacy.exchange-knowledge)',
         '> Person learns Bronze',
         '> Computer learns Alphabet',
         'Computer: "exchange-knowledge.taken" (Alphabet)',
         'Person: Acknowledge "exchange-knowledge.taken"',
         'Computer: ExchangeKnowledge: Wheel',
         'Person: Accept ExchangeKnowledge [Decline, Accept]',
+        '> Person picks Wheel of Wheel (diplomacy.exchange-knowledge)',
+        '> Computer picks Writing of Writing (diplomacy.exchange-knowledge)',
         '> Person learns Wheel',
         '> Computer learns Writing',
         'Computer: "exchange-knowledge.taken" (Writing)',
         'Person: Acknowledge "exchange-knowledge.taken"',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -143,9 +139,8 @@ describe('how an exchange of knowledge ends', (): void => {
         handover: 'Terminate',
       });
 
-    expect(game.picked).eql([]);
     expect(outcome).eql({
-      changes: { relations: ['+ Peace Computer and Person'] },
+      changes: { relations: ['+ Peace Computer and Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -157,7 +152,7 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -184,7 +179,7 @@ describe('how an exchange of knowledge ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's advances": ['+ Alphabet'],
         "Person's advances": ['+ Bronze'],
       },
@@ -195,6 +190,8 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: ExchangeKnowledge: Bronze',
         'Person: Accept ExchangeKnowledge [Decline, Accept]',
+        '> Person picks Bronze of Bronze (diplomacy.exchange-knowledge)',
+        '> Computer picks Alphabet of Alphabet (diplomacy.exchange-knowledge)',
         '> Person learns Bronze',
         '> Computer learns Alphabet',
         'Computer: "exchange-knowledge.taken" (Alphabet)',
@@ -203,7 +200,66 @@ describe('how an exchange of knowledge ends', (): void => {
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
+        'Computer: "accept-peace.neutral"',
+        'Person: Acknowledge "accept-peace.neutral"',
+        'Computer: "handover"',
+        'Person: Terminate [Terminate, DemandTribute]',
+      ],
+      meetAgainIn: 32,
+    });
+  });
+});
+
+describe('what knowledge given does to research', (): void => {
+  keepTheTurn();
+
+  it('stops the research of an advance as it’s learnt, and keeps the progress', async (): Promise<void> => {
+    const game = await talksGame([
+      {
+        name: 'Computer',
+        advances: [Bronze],
+        cities: [[WEST, 1]],
+        researching: [Alphabet, 30],
+      },
+      {
+        name: 'Person',
+        person: true,
+        advances: [Alphabet],
+        cities: [[WEST, 8]],
+        researching: [Wheel, 40],
+      },
+    ]);
+
+    expect(
+      await game.talk({
+        ExchangeKnowledge: 'Accept',
+        OfferPeace: 'Accept',
+        handover: 'Terminate',
+      })
+    ).eql({
+      changes: {
+        relations: ['+ Peace Computer and Person, for ever'],
+        "Computer's advances": ['+ Alphabet'],
+        "Computer's research": ['Alphabet', null],
+        "Person's advances": ['+ Bronze'],
+      },
+      log: [
+        'Computer: Initiate',
+        'Person: Accept Initiate [Accept, Decline]',
+        'Computer: "welcome.no-peace"',
+        'Person: Acknowledge "welcome.no-peace"',
+        'Computer: ExchangeKnowledge: Bronze',
+        'Person: Accept ExchangeKnowledge [Decline, Accept]',
+        '> Person picks Bronze of Bronze (diplomacy.exchange-knowledge)',
+        '> Computer picks Alphabet of Alphabet (diplomacy.exchange-knowledge)',
+        '> Person learns Bronze',
+        '> Computer learns Alphabet',
+        'Computer: "exchange-knowledge.taken" (Alphabet)',
+        'Person: Acknowledge "exchange-knowledge.taken"',
+        'Computer: OfferPeace',
+        'Person: Accept OfferPeace [Accept, Decline]',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -242,9 +298,9 @@ describe('how a call to cancel a treaty ends', (): void => {
     ).eql({
       changes: {
         relations: [
-          '- Peace Enemy and Person',
-          '+ Peace Computer and Person',
-          '+ Vendetta Enemy to Person',
+          '- Peace Enemy and Person, for ever',
+          '+ Peace Computer and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
         ],
       },
       log: [
@@ -257,9 +313,10 @@ describe('how a call to cancel a treaty ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
+        '> Vendetta Enemy to Person',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -282,9 +339,9 @@ describe('how a call to cancel a treaty ends', (): void => {
     ).eql({
       changes: {
         relations: [
-          '- Peace Enemy and Person',
-          '+ Peace Computer and Person',
-          '+ Vendetta Enemy to Person',
+          '- Peace Enemy and Person, for ever',
+          '+ Peace Computer and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
         ],
       },
       log: [
@@ -297,11 +354,12 @@ describe('how a call to cancel a treaty ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
         '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
+        '> Vendetta Enemy to Person',
         'Computer: DemandTribute: 100 gold',
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -325,7 +383,10 @@ describe('how a call to cancel a treaty ends', (): void => {
         })
       ).changes
     ).eql({
-      relations: ['- Peace Enemy and Person', '+ Peace Computer and Person'],
+      relations: [
+        '- Peace Enemy and Person, for ever',
+        '+ Peace Computer and Person, for ever',
+      ],
     });
   });
 
@@ -349,10 +410,52 @@ describe('how a call to cancel a treaty ends', (): void => {
       ).changes
     ).eql({
       relations: [
-        '- Peace Enemy and Person',
-        '+ Peace Computer and Person',
-        '+ Vendetta Enemy to Person',
+        '- Peace Enemy and Person, for ever',
+        '+ Peace Computer and Person, for ever',
+        '+ Vendetta Enemy to Person, for ever',
       ],
+    });
+  });
+
+  it('accepted by a person at peace with the caller, who then demands tribute of it: both peaces end', async (): Promise<void> => {
+    const game = await allied([0.49]);
+
+    game.peace('Computer', 'Person');
+
+    expect(
+      await game.talk({ CancelTreaty: 'Accept', handover: 'DemandTribute' })
+    ).eql({
+      changes: {
+        relations: [
+          '- Peace Computer and Person, for ever',
+          '- Peace Enemy and Person, for ever',
+          '+ Vendetta Enemy to Person, for ever',
+          '+ War Computer to Person, for ever',
+        ],
+      },
+      log: [
+        'Computer: Initiate',
+        'Person: Accept Initiate [Accept, Decline]',
+        'Computer: "welcome.peace"',
+        'Person: Acknowledge "welcome.peace"',
+        'Computer: CancelTreaty with Enemy',
+        'Person: Accept CancelTreaty [Decline, Accept]',
+        '> diplomacy:declaration-expired: Peace of Enemy and Person: Person',
+        '> player:declaration-expired: Person: Peace of Enemy and Person: Person',
+        '> player:declaration-expired: Enemy: Peace of Enemy and Person: Person',
+        '> Vendetta Enemy to Person',
+        'Computer: "handover"',
+        'Person: DemandTribute: 0 gold [Terminate, DemandTribute]',
+        'Computer: "declare-war.provoked"',
+        'Person: Acknowledge "declare-war.provoked"',
+        '> diplomacy:declaration-expired: Peace of Computer and Person: Computer',
+        '> player:declaration-expired: Computer: Peace of Computer and Person: Computer',
+        '> player:declaration-expired: Person: Peace of Computer and Person: Computer',
+        '> War Computer to Person',
+        '> Computer declares war on Person (treaty level 3)',
+        'Computer: Terminate',
+      ],
+      meetAgainIn: 16,
     });
   });
 
@@ -362,7 +465,7 @@ describe('how a call to cancel a treaty ends', (): void => {
         await allied([])
       ).talk({ CancelTreaty: 'Decline', DemandTribute: 'Decline' })
     ).eql({
-      changes: { relations: ['+ War Computer to Person'] },
+      changes: { relations: ['+ War Computer to Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -374,7 +477,7 @@ describe('how a call to cancel a treaty ends', (): void => {
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: "declare-war.rejected"',
         'Person: Acknowledge "declare-war.rejected"',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 1)',
         'Computer: Terminate',
       ],
@@ -385,6 +488,77 @@ describe('how a call to cancel a treaty ends', (): void => {
 
 describe('how a demand for tribute ends', (): void => {
   keepTheTurn();
+
+  // Hostile but for two enemies stronger than it, which leave it wanting peace.
+  const beset = async (coins: number[]) => {
+    const game = await talksGame(
+      [
+        ...hostile(),
+        { name: 'Enemy', units: [[EAST, 10, 20, 20]] },
+        { name: 'Other enemy', units: [[EAST, 14, 20, 20]] },
+      ],
+      { coins }
+    );
+
+    game.met('Computer', 'Enemy', 90);
+    game.met('Computer', 'Other enemy', 90);
+
+    return game;
+  };
+
+  it('by one that wants peace for its stronger enemies, waived half the time: it offers peace', async (): Promise<void> => {
+    expect(
+      await (
+        await beset([0.49])
+      ).talk({ OfferPeace: 'Accept', handover: 'Terminate' })
+    ).eql({
+      changes: { relations: ['+ Peace Computer and Person, for ever'] },
+      log: [
+        'Computer: Initiate',
+        'Person: Accept Initiate [Accept, Decline]',
+        'Computer: "welcome.no-peace"',
+        'Person: Acknowledge "welcome.no-peace"',
+        'Computer: OfferPeace',
+        'Person: Accept OfferPeace [Accept, Decline]',
+        '> Peace Computer and Person',
+        'Computer: "accept-peace.neutral"',
+        'Person: Acknowledge "accept-peace.neutral"',
+        'Computer: "handover"',
+        'Person: Terminate [Terminate, DemandTribute]',
+      ],
+      meetAgainIn: 32,
+    });
+  });
+
+  it('by one that wants peace for its stronger enemies, refused the other half: it offers peace, not war', async (): Promise<void> => {
+    expect(
+      await (
+        await beset([0.5])
+      ).talk({
+        DemandTribute: 'Decline',
+        OfferPeace: 'Accept',
+        handover: 'Terminate',
+      })
+    ).eql({
+      changes: { relations: ['+ Peace Computer and Person, for ever'] },
+      log: [
+        'Computer: Initiate',
+        'Person: Accept Initiate [Accept, Decline]',
+        'Computer: "welcome.no-peace"',
+        'Person: Acknowledge "welcome.no-peace"',
+        'Computer: DemandTribute: 100 gold',
+        'Person: Decline DemandTribute [Decline, Accept]',
+        'Computer: OfferPeace',
+        'Person: Accept OfferPeace [Accept, Decline]',
+        '> Peace Computer and Person',
+        'Computer: "accept-peace.neutral"',
+        'Person: Acknowledge "accept-peace.neutral"',
+        'Computer: "handover"',
+        'Person: Terminate [Terminate, DemandTribute]',
+      ],
+      meetAgainIn: 32,
+    });
+  });
 
   it('for gold, paid with no treaty: the gold changes hands, and the computer player offers peace', async (): Promise<void> => {
     expect(
@@ -397,7 +571,7 @@ describe('how a demand for tribute ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's gold": [20, 120],
         "Person's gold": [500, 400],
       },
@@ -408,9 +582,11 @@ describe('how a demand for tribute ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: DemandTribute: 100 gold',
         'Person: Accept DemandTribute [Decline, Accept]',
+        "> Person's gold: 500 to 400",
+        "> Computer's gold: 20 to 120",
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -436,6 +612,8 @@ describe('how a demand for tribute ends', (): void => {
         'Person: Acknowledge "welcome.peace"',
         'Computer: DemandTribute: 100 gold',
         'Person: Accept DemandTribute [Decline, Accept]',
+        "> Person's gold: 500 to 400",
+        "> Computer's gold: 20 to 120",
         'Computer: "handover"',
         'Person: Terminate [Terminate, DemandTribute]',
       ],
@@ -447,7 +625,7 @@ describe('how a demand for tribute ends', (): void => {
     expect(
       await (await talksGame(hostile())).talk({ DemandTribute: 'Decline' })
     ).eql({
-      changes: { relations: ['+ War Computer to Person'] },
+      changes: { relations: ['+ War Computer to Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -457,7 +635,7 @@ describe('how a demand for tribute ends', (): void => {
         'Person: Decline DemandTribute [Decline, Accept]',
         'Computer: "declare-war.rejected"',
         'Person: Acknowledge "declare-war.rejected"',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 1)',
         'Computer: Terminate',
       ],
@@ -472,7 +650,10 @@ describe('how a demand for tribute ends', (): void => {
 
     expect(await game.talk({ DemandTribute: 'Decline' })).eql({
       changes: {
-        relations: ['- Peace Computer and Person', '+ War Computer to Person'],
+        relations: [
+          '- Peace Computer and Person, for ever',
+          '+ War Computer to Person, for ever',
+        ],
       },
       log: [
         'Computer: Initiate',
@@ -486,7 +667,7 @@ describe('how a demand for tribute ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Computer: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Person: Peace of Computer and Person: Computer',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 3)',
         'Computer: Terminate',
       ],
@@ -509,7 +690,7 @@ describe('how a demand for tribute ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's advances": ['+ Writing'],
       },
       log: [
@@ -522,7 +703,7 @@ describe('how a demand for tribute ends', (): void => {
         '> Computer learns Writing',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -561,7 +742,10 @@ describe('how a demand for tribute ends', (): void => {
 
     expect(await game.talk({ DemandTribute: 'Decline' })).eql({
       changes: {
-        relations: ['- Peace Computer and Person', '+ War Computer to Person'],
+        relations: [
+          '- Peace Computer and Person, for ever',
+          '+ War Computer to Person, for ever',
+        ],
       },
       log: [
         'Computer: Initiate',
@@ -575,7 +759,7 @@ describe('how a demand for tribute ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Computer: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Person: Peace of Computer and Person: Computer',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 3)',
         'Computer: Terminate',
       ],
@@ -598,6 +782,8 @@ describe('how a demand for tribute ends', (): void => {
         'Computer: "handover"',
         'Person: DemandTribute: 100 gold [Terminate, DemandTribute]',
         'Computer: Accept DemandTribute',
+        "> Computer's gold: 200 to 100",
+        "> Person's gold: 10 to 110",
         'Person: Terminate',
       ],
       meetAgainIn: 16,
@@ -645,7 +831,10 @@ describe('how a demand for tribute ends', (): void => {
       await game.talk({ DemandTribute: 'Accept', handover: 'DemandTribute' })
     ).eql({
       changes: {
-        relations: ['- Peace Computer and Person', '+ War Computer to Person'],
+        relations: [
+          '- Peace Computer and Person, for ever',
+          '+ War Computer to Person, for ever',
+        ],
         "Computer's gold": [20, 120],
         "Person's gold": [500, 400],
       },
@@ -656,6 +845,8 @@ describe('how a demand for tribute ends', (): void => {
         'Person: Acknowledge "welcome.peace"',
         'Computer: DemandTribute: 100 gold',
         'Person: Accept DemandTribute [Decline, Accept]',
+        "> Person's gold: 500 to 400",
+        "> Computer's gold: 20 to 120",
         'Computer: "handover"',
         'Person: DemandTribute: 0 gold [Terminate, DemandTribute]',
         'Computer: "declare-war.provoked"',
@@ -663,7 +854,7 @@ describe('how a demand for tribute ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Computer: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Person: Peace of Computer and Person: Computer',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 3)',
         'Computer: Terminate',
       ],
@@ -681,7 +872,7 @@ describe('how an offer of peace ends', (): void => {
         await talksGame(afraid())
       ).talk({ OfferPeace: 'Accept', handover: 'Terminate' })
     ).eql({
-      changes: { relations: ['+ Peace Computer and Person'] },
+      changes: { relations: ['+ Peace Computer and Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -689,7 +880,7 @@ describe('how an offer of peace ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -712,7 +903,7 @@ describe('how an offer of peace ends', (): void => {
         relations: [
           '- FoughtRecord Computer to Person',
           '- FoughtRecord Person to Computer',
-          '+ Peace Computer and Person',
+          '+ Peace Computer and Person, for ever',
         ],
       },
       log: [
@@ -722,7 +913,7 @@ describe('how an offer of peace ends', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -742,8 +933,8 @@ describe('how an offer of peace ends', (): void => {
     ).eql({
       changes: {
         relations: [
-          '- Ceasefire Computer and Person',
-          '+ Peace Computer and Person',
+          '- Ceasefire Computer and Person, for ever',
+          '+ Peace Computer and Person, for ever',
         ],
       },
       log: [
@@ -756,7 +947,7 @@ describe('how an offer of peace ends', (): void => {
         '> diplomacy:declaration-expired: Ceasefire of Computer and Person: Computer',
         '> player:declaration-expired: Computer: Ceasefire of Computer and Person: Computer',
         '> player:declaration-expired: Person: Ceasefire of Computer and Person: Computer',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -772,7 +963,7 @@ describe('how an offer of peace ends', (): void => {
         await talksGame(afraid({ computer: { gold: 49 } }))
       ).talk({ OfferPeace: 'Decline' })
     ).eql({
-      changes: { relations: ['+ War Computer to Person'] },
+      changes: { relations: ['+ War Computer to Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -782,7 +973,7 @@ describe('how an offer of peace ends', (): void => {
         'Person: Decline OfferPeace [Accept, Decline]',
         'Computer: "declare-war.mobilize"',
         'Person: Acknowledge "declare-war.mobilize"',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 1)',
         'Computer: Terminate',
       ],
@@ -825,9 +1016,9 @@ describe('how an offer of peace ends', (): void => {
     expect(await game.talk({ OfferPeace: 'Decline' })).eql({
       changes: {
         relations: [
-          '- Peace Computer and Person',
+          '- Peace Computer and Person, for ever',
           '+ DiplomatAudience Computer to Person',
-          '+ War Computer to Person',
+          '+ War Computer to Person, for ever',
         ],
       },
       log: [
@@ -842,7 +1033,7 @@ describe('how an offer of peace ends', (): void => {
         '> diplomacy:declaration-expired: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Computer: Peace of Computer and Person: Computer',
         '> player:declaration-expired: Person: Peace of Computer and Person: Computer',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 3)',
         'Computer: Terminate',
       ],
@@ -861,7 +1052,7 @@ describe('how an offer of peace ends', (): void => {
         )
       ).talk({ OfferPeace: 'Decline' })
     ).eql({
-      changes: { relations: ['+ Peace Computer and Person'] },
+      changes: { relations: ['+ Peace Computer and Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -871,7 +1062,7 @@ describe('how an offer of peace ends', (): void => {
         'Person: Decline OfferPeace [Accept, Decline]',
         'Computer: "overruled"',
         'Person: Acknowledge "overruled"',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -929,7 +1120,7 @@ describe('how an offer of peace with a gift ends', (): void => {
       ).talk({ OfferPeace: 'Decline', 'OfferPeaceWithGift advance': 'Accept' })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Person's advances": ['+ Wheel'],
       },
       log: [
@@ -942,7 +1133,7 @@ describe('how an offer of peace with a gift ends', (): void => {
         'Computer: OfferPeaceWithGift advance: Wheel',
         'Person: Accept OfferPeaceWithGift advance [Accept, Decline]',
         '> Person learns Wheel',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -963,7 +1154,7 @@ describe('how an offer of peace with a gift ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's gold": [230, 30],
         "Person's gold": [10, 210],
       },
@@ -978,7 +1169,9 @@ describe('how an offer of peace with a gift ends', (): void => {
         'Person: Decline OfferPeaceWithGift advance [Accept, Decline]',
         'Computer: OfferPeaceWithGift gold: 200 gold',
         'Person: Accept OfferPeaceWithGift gold [Accept, Decline]',
-        '> Peace of Computer and Person',
+        "> Computer's gold: 230 to 30",
+        "> Person's gold: 10 to 210",
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -1000,7 +1193,7 @@ describe('how an offer of peace with a gift ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's gold": [230, 0],
         "Person's gold": [10, 240],
         "Person's advances": ['+ Bronze', '+ Wheel'],
@@ -1020,7 +1213,9 @@ describe('how an offer of peace with a gift ends', (): void => {
         'Person: Accept OfferPeaceWithGift everything [Accept, Decline]',
         '> Person learns Bronze',
         '> Person learns Wheel',
-        '> Peace of Computer and Person',
+        "> Computer's gold: 230 to 0",
+        "> Person's gold: 10 to 240",
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -1040,7 +1235,7 @@ describe('how an offer of peace with a gift ends', (): void => {
       })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's gold": [230, 0],
         "Person's gold": [10, 240],
         "Person's advances": ['+ Bronze', '+ Wheel'],
@@ -1056,7 +1251,9 @@ describe('how an offer of peace with a gift ends', (): void => {
         'Person: Accept OfferPeaceWithGift everything [Accept, Decline]',
         '> Person learns Bronze',
         '> Person learns Wheel',
-        '> Peace of Computer and Person',
+        "> Computer's gold: 230 to 0",
+        "> Person's gold: 10 to 240",
+        '> Peace Computer and Person',
         'Computer: "accept-peace.neutral"',
         'Person: Acknowledge "accept-peace.neutral"',
         'Computer: "handover"',
@@ -1077,7 +1274,7 @@ describe('how an offer of peace with a gift ends', (): void => {
         'OfferPeaceWithGift everything': 'Decline',
       })
     ).eql({
-      changes: { relations: ['+ War Computer to Person'] },
+      changes: { relations: ['+ War Computer to Person, for ever'] },
       log: [
         'Computer: Initiate',
         'Person: Accept Initiate [Accept, Decline]',
@@ -1093,7 +1290,7 @@ describe('how an offer of peace with a gift ends', (): void => {
         'Person: Decline OfferPeaceWithGift everything [Accept, Decline]',
         'Computer: "declare-war.mobilize"',
         'Person: Acknowledge "declare-war.mobilize"',
-        '> War of Computer and Person',
+        '> War Computer to Person',
         '> Computer declares war on Person (treaty level 1)',
         'Computer: Terminate',
       ],
@@ -1199,7 +1396,7 @@ describe('what a peace does with units on Chieftain', (): void => {
       ).talk({ OfferPeace: 'Accept', handover: 'Terminate' })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's units": ['- 5, 15', '- 4, 17'],
       },
       log: [
@@ -1209,7 +1406,7 @@ describe('what a peace does with units on Chieftain', (): void => {
         'Person: Acknowledge "welcome.no-peace"',
         'Computer: OfferPeace',
         'Person: Accept OfferPeace [Accept, Decline]',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         "> unit:destroyed: Computer's unit at 5, 15: null",
         "> unit:destroyed: Computer's unit at 4, 17: null",
         'Computer: "accept-peace.neutral"',
@@ -1228,7 +1425,7 @@ describe('what a peace does with units on Chieftain', (): void => {
       ).talk({ OfferPeace: 'Decline', 'OfferPeaceWithGift advance': 'Accept' })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's units": ['- 5, 15', '- 4, 17'],
         "Person's advances": ['+ Bronze'],
       },
@@ -1242,7 +1439,7 @@ describe('what a peace does with units on Chieftain', (): void => {
         'Computer: OfferPeaceWithGift advance: Bronze',
         'Person: Accept OfferPeaceWithGift advance [Accept, Decline]',
         '> Person learns Bronze',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         "> unit:destroyed: Computer's unit at 5, 15: null",
         "> unit:destroyed: Computer's unit at 4, 17: null",
         'Computer: "accept-peace.neutral"',
@@ -1292,7 +1489,7 @@ describe('what a peace does with units on Chieftain', (): void => {
       ).talk({ OfferPeace: 'Decline' })
     ).eql({
       changes: {
-        relations: ['+ Peace Computer and Person'],
+        relations: ['+ Peace Computer and Person, for ever'],
         "Computer's units": ['- 5, 15', '- 4, 17'],
       },
       log: [
@@ -1304,7 +1501,7 @@ describe('what a peace does with units on Chieftain', (): void => {
         'Person: Decline OfferPeace [Accept, Decline]',
         'Computer: "overruled"',
         'Person: Acknowledge "overruled"',
-        '> Peace of Computer and Person',
+        '> Peace Computer and Person',
         "> unit:destroyed: Computer's unit at 5, 15: null",
         "> unit:destroyed: Computer's unit at 4, 17: null",
         'Computer: "accept-peace.neutral"',
@@ -1327,7 +1524,7 @@ describe('what a peace does with units on Chieftain', (): void => {
           'OfferPeaceWithGift gold': 'Decline',
         })
       ).changes
-    ).eql({ relations: ['+ War Computer to Person'] });
+    ).eql({ relations: ['+ War Computer to Person, for ever'] });
   });
 
   it('accepted on King: they stay', async (): Promise<void> => {
@@ -1337,6 +1534,6 @@ describe('what a peace does with units on Chieftain', (): void => {
           await beside({ chieftain: false })
         ).talk({ OfferPeace: 'Accept', handover: 'Terminate' })
       ).changes
-    ).eql({ relations: ['+ Peace Computer and Person'] });
+    ).eql({ relations: ['+ Peace Computer and Person, for ever'] });
   });
 });
