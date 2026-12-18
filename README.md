@@ -13,8 +13,13 @@ the original's code (OpenCivOne's decompile, cited in each rule).
   in four, the same turns for the two all game, and never while either holds a Vendetta.
 - **Who meets** (`Rules/Unit/meets`): a land unit on land meets the owners of the units beside it on land, aircraft
   aside, each turn as well as after a move, so units that stand side by side meet again whenever the two may talk.
-- **What is agreed** (`Rules/Proposal/resolved`): peace, tribute paid, a treaty with a third player cancelled, advances
-  exchanged (`AdvanceTaken` records what a computer player took), war, and peace between computer players.
+- **What is agreed** (`Rules/Deal/terms`): each proposal in a meeting puts a deal (core-deal), of gold, advances, peace
+  and the end of a peace with a third player, which is carried out as it's accepted. Registering these rules also brings
+  in those terms' own packages, and replaces their checks where Civilization's leaders differ: a tribute or a gift is
+  paid whatever the payer has.
+- **What an answer means** (`Rules/Proposal/resolved`): the rest of what follows an answer, such as who won't forget it,
+  as well as war, peace between computer players and the peace a Senate signs, none of which are deals. A proposal
+  without a deal, from an older save, is given here. `AdvanceTaken` records what a computer player took in an exchange.
 - **Peace on Chieftain** (`lib/withdraw`): a computer player that makes peace with a person removes its units from
   the squares that person's cities can work, unless another player's city is nearer.
 - **Treaties:** `Peace` and `War` (re-exported from base-diplomacy's declarations in `Declarations`). Any two players
