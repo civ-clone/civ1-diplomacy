@@ -179,7 +179,14 @@ export const register = (game: Game, dependencies: Dependencies): void => {
     JoinWarWithGift
   );
 
-  // Agreed to, the rest happens all the same where that peace has ended since.
+  // Agreed to, the rest happens all the same where the advance has been learnt, or that peace has ended, since.
+  except(
+    game,
+    TermValid,
+    'base-deal-term-advance:valid',
+    DemandTribute,
+    OfferPeaceWithGift
+  );
   except(
     game,
     TermValid,

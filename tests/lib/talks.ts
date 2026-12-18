@@ -1,3 +1,4 @@
+import answer from '@civ-clone/core-diplomacy/Negotiation/answer';
 import AIClient from '@civ-clone/core-ai-client/AIClient';
 import Advance from '@civ-clone/core-science/Advance';
 import AdvanceTaken from '../../Dialogues/AdvanceTaken';
@@ -618,10 +619,11 @@ export const talksGame = async (
             }`
           );
 
-          negotiation.proceed(step);
-
+          // As both who run a meeting do it: web-renderer's worker and simple-ai-client.
           if (step instanceof Resolution) {
-            await step.proposal().resolve(step);
+            await answer(step, rules);
+          } else {
+            negotiation.proceed(step);
           }
         },
         pick = (offered: IAction[]): IAction => {

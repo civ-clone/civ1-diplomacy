@@ -185,6 +185,27 @@ describe('the deals Civilization’s proposals put', (): void => {
 
     expect([talks.gold('Computer'), talks.gold('Person')]).eql([250, -40]);
   });
+
+  it('go on where the advance asked for has been learnt since', async (): Promise<void> => {
+    const talks = await talksGame(sides()),
+      { rules, playerResearch } = talks.game,
+      [computer, person] = talks.game.players.entries(),
+      wheel = playerResearch.getByPlayer(person).complete()[0],
+      negotiation = new Negotiation(computer, person, rules),
+      demand = new DemandTribute(
+        wheel,
+        computer,
+        negotiation,
+        rules,
+        meetingDeals({ ruleRegistry: rules }).tribute(computer, person, wheel)
+      );
+
+    negotiation.proceed(demand);
+    playerResearch.getByPlayer(computer).addAdvance(Wheel);
+    await answer(new Accept(person, demand, rules), rules);
+
+    expect(demand.resolution()).instanceof(Accept);
+  });
 });
 
 describe('Civilization’s talks in a saved game', (): void => {

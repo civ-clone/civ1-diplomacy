@@ -78,7 +78,8 @@ const register = (game, dependencies) => {
     //  more than it has.
     except(game, TermValid_1.default, 'base-deal-term-gold:valid', DemandTribute_1.default, JoinWarWithGift_1.default, OfferPeaceWithGift_1.default);
     except(game, TermCarriedOut_1.default, 'base-deal-term-gold:carried-out', JoinWarWithGift_1.default);
-    // Agreed to, the rest happens all the same where that peace has ended since.
+    // Agreed to, the rest happens all the same where the advance has been learnt, or that peace has ended, since.
+    except(game, TermValid_1.default, 'base-deal-term-advance:valid', DemandTribute_1.default, OfferPeaceWithGift_1.default);
     except(game, TermValid_1.default, 'base-deal-term-end-treaty:valid', CancelTreaty_1.default, JoinWar_1.default);
     game.rules.register(...(0, exports.getRules)(dependencies));
 };
