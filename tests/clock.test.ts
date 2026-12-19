@@ -166,6 +166,18 @@ describe('the clock a computer player and the person last met by', (): void => {
     expect(lastMet(dependencies, computer, person)).to.equal(130);
   });
 
+  it('should be set 16 turns on by a peace on a deal in a leader’s own meeting, as by one it offers', (): void => {
+    const { agreed, computer, dependencies, lapsed, meet, person } = setUp(),
+      clock = (): number | null => lastMet(dependencies, computer, person);
+
+    meet(10, agreed(new GoldTerm(person, computer, 50)));
+    expect(clock()).to.equal(10);
+    meet(30, agreed(new PeaceTerm(person, computer)));
+    expect(clock()).to.equal(46);
+    meet(70, lapsed(new PeaceTerm(person, computer)));
+    expect(clock()).to.equal(70);
+  });
+
   it('should have the two meet again 16 turns after it, 32 after a peace, re-accepted ones too', (): void => {
     const { at, may, meet, peace } = setUp();
 

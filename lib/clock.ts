@@ -67,9 +67,10 @@ export const lastMet = (
             // A crusade, a call to war with no gold (`lib/warCall`; civd `DIPLOMAC.C` ~106).
             if (
               proposal instanceof OfferPeace ||
-              // Or one on any deal in talks the person opened.
-              (negotiation instanceof OpenedTalks &&
-                proposal instanceof ProposeDeal &&
+              // Or one on any deal an add-on lets the person put, in talks they opened or the leader's own. A call to
+              //  war has a rule of its own below, and one it pays for doesn't move the clock.
+              (proposal instanceof ProposeDeal &&
+                !(proposal instanceof JoinWar) &&
                 // What was carried out, so one that lapsed as it was accepted made no peace.
                 proposal
                   .settled()
