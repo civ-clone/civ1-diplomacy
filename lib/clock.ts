@@ -70,8 +70,9 @@ export const lastMet = (
               // Or one on any deal in talks the person opened.
               (negotiation instanceof OpenedTalks &&
                 proposal instanceof ProposeDeal &&
+                // What was carried out, so one that lapsed as it was accepted made no peace.
                 proposal
-                  .deal()
+                  .settled()
                   ?.terms()
                   .some((term) => term instanceof PeaceTerm)) ||
               (proposal instanceof JoinWar &&

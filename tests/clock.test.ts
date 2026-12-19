@@ -85,12 +85,20 @@ describe('the clock a computer player and the person last met by', (): void => {
             tribute: () => new Gold(gold),
           })
         ),
-      agreed = (...terms: Term[]): object =>
+      dealt = (deal: Deal, settled: Deal | null): object =>
         accepted(
           Object.assign(Object.create(ProposeDeal.prototype), {
-            deal: () => new Deal(person, computer, ...terms),
+            deal: () => deal,
+            settled: () => settled,
           })
         ),
+      agreed = (...terms: Term[]): object => {
+        const deal = new Deal(person, computer, ...terms);
+
+        return dealt(deal, deal);
+      },
+      lapsed = (...terms: Term[]): object =>
+        dealt(new Deal(person, computer, ...terms), null),
       may = (): boolean =>
         mayNegotiate(computer, person, ruleRegistry, interactionRegistry, turn),
       at = (value: number): void => turn.set(value);
@@ -118,6 +126,7 @@ describe('the clock a computer player and the person last met by', (): void => {
 
     return {
       agreed,
+      lapsed,
       at,
       audience,
       computer,
@@ -220,8 +229,16 @@ describe('the clock a computer player and the person last met by', (): void => {
   });
 
   it('should be set by what is agreed in talks the person opened, as in a meeting the leader held', (): void => {
-    const { computer, dependencies, meet, opened, paid, person, agreed } =
-        setUp(),
+    const {
+        agreed,
+        computer,
+        dependencies,
+        lapsed,
+        meet,
+        opened,
+        paid,
+        person,
+      } = setUp(),
       clock = (): number | null => lastMet(dependencies, computer, person);
 
     meet(5);
@@ -232,6 +249,12 @@ describe('the clock a computer player and the person last met by', (): void => {
 
     // Any other deal leaves it, and one that makes peace puts it 16 turns on.
     opened(20, agreed(new GoldTerm(person, computer, 5)));
+    expect(clock()).to.equal(12);
+    // Agreed to, but it couldn't be carried out.
+    opened(
+      20,
+      lapsed(new PeaceTerm(person, computer), new PeaceTerm(computer, person))
+    );
     expect(clock()).to.equal(12);
     opened(
       21,
