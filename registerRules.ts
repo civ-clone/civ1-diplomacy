@@ -10,6 +10,7 @@ import playerMayNegotiate from './Rules/Player/may-negotiate';
 import playerTurnStart from './Rules/Player/turn-start';
 import playerVisibilityChanged from './Rules/Player/visibility-changed';
 import proposalResolved from './Rules/Proposal/resolved';
+import offerRules from '@civ-clone/base-diplomacy/lib/rules/offers';
 import registerDealTerms from './Rules/Deal/terms';
 import interactionCreated from './Rules/Interaction/created';
 import unitDefeated from './Rules/Unit/defeated';
@@ -22,8 +23,10 @@ import unitMakesContact from './Rules/Unit/makes-contact';
 import unitMoved from './Rules/Unit/moved';
 import City from '@civ-clone/core-city/City';
 import Dependencies from './lib/Dependencies';
+import Player from '@civ-clone/core-player/Player';
 import { SdiDefence } from '@civ-clone/library-city/CityImprovements';
 import { Game, defaultGame } from '@civ-clone/core-game';
+import { republican } from './lib/standing';
 
 export const dependenciesOf = (game: Game): Dependencies => ({
   cityRegistry: game.cities,
@@ -62,6 +65,12 @@ export const register = (game: Game): void => {
     ...negotiationInteraction(dependencies),
     ...negotiationRestartsClock(dependencies),
     ...negotiationStep(dependencies, game.rng),
+    // Peace one person offers another. A Republic's or a Democracy's Senate makes it accept, as in a leader's meeting
+    //  (civd `AUDIENCE.C` ~408, `overruled`).
+    ...offerRules('civ1-diplomacy', dependencies, {
+      senateAccepts: (player: Player): boolean =>
+        republican(dependencies, player),
+    }),
     ...playerGovernmentChanged(dependencies),
     ...playerMayNegotiate(dependencies),
     ...playerTurnStart(dependencies, game.rng, game.engine),
