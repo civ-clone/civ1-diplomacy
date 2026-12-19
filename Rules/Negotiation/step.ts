@@ -16,7 +16,7 @@ import { mayDemand } from '../../lib/clock';
 import { meetingDeals } from '@civ-clone/base-diplomacy/lib/meetingDeals';
 import { meetingFor } from '../../lib/meeting';
 import { MEETING_STEP_RULE } from '../../RuleIds';
-import isHuman from '@civ-clone/civ1-difficulty/isHuman';
+import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
 import { republican } from '../../lib/standing';
 import { takenBy } from '../../lib/exchanged';
 import { warCallTerms } from '../../lib/warCall';
@@ -49,7 +49,7 @@ export const stepNumbers: MeetingStepNumbers = {
 //  4. In the audience a person's Diplomat asks for, a hostile leader always declares war, and a leader at peace
 //     offers the peace again before it hands over (civ-clone/web-renderer#1746).
 //
-// A meeting a person leads isn't one of these, and has no steps here.
+// Talks an add-on lets a person open (`OpenedTalks`) are none of these, and have no steps here.
 //
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
@@ -67,9 +67,6 @@ export const getRules = (
   meetingSteps(
     dependencies,
     {
-      // None of this is for talks a person opens with a computer player, which an add-on may allow (`MayOpenTalks`).
-      isHuman: (player: Player): boolean =>
-        isHuman(player, dependencies.clientRegistry),
       // Whether it's a Diplomat's audience is settled as the meeting is first worked out, so that the request is
       //  taken up by this negotiation and no later one.
       meeting: (negotiation: Negotiation) => {
@@ -115,7 +112,9 @@ export const getRules = (
         `${MEETING_STEP_RULE}/${index}`,
         new Criterion(
           (negotiation: Negotiation): boolean =>
-            applies(negotiation) && next(negotiation) !== null
+            !(negotiation instanceof OpenedTalks) &&
+            applies(negotiation) &&
+            next(negotiation) !== null
         ),
         new Effect((negotiation: Negotiation): IAction => next(negotiation)!)
       )

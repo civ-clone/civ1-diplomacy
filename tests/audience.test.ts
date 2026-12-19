@@ -1,4 +1,5 @@
 import Initiate from '@civ-clone/core-diplomacy/Negotiation/Initiate';
+import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
 import { MEETING_STEP_RULE } from '../RuleIds';
 import { knownMeeting } from '../lib/meeting';
 import {
@@ -404,7 +405,7 @@ describe('a Diplomat’s audience', (): void => {
 
     ask(setup, person, computer);
 
-    const opened = new Negotiation(person, computer, ruleRegistry);
+    const opened = new OpenedTalks(person, computer, ruleRegistry);
 
     // All there is with no steps, which `core-diplomacy` offers itself.
     const steps = (): string[] =>
@@ -422,6 +423,27 @@ describe('a Diplomat’s audience', (): void => {
         new Negotiation(computer, person, ruleRegistry)
       )
     ).true;
+  });
+
+  it('is like any meeting the person’s units start while the game plays for them, which goes as one the leader holds', (): void => {
+    const setup = atPeace(),
+      [computer, person] = setup.players,
+      { ruleRegistry } = setup,
+      said = (first: Player, second: Player): string[] => {
+        const negotiation = new Negotiation(first, second, ruleRegistry),
+          log: string[] = [];
+
+        for (let i = 0; i < 40 && !negotiation.terminated(); i++) {
+          const [next] = negotiation.nextSteps();
+
+          log.push(next.constructor.name);
+          negotiation.proceed(next);
+        }
+
+        return log;
+      };
+
+    expect(said(person, computer)).length.greaterThan(2);
   });
 
   it('names its steps, so that an add-on can find them', (): void => {
