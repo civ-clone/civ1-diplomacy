@@ -50,6 +50,7 @@ describe('the clock a computer player and the person last met by', (): void => {
         const negotiation = Object.assign(
           Object.create(Negotiation.prototype),
           {
+            initiator: (): Player => computer,
             players: (): Player[] => [computer, person],
             when: (): number => when,
             interactions: (): object[] => interactions,
@@ -84,6 +85,13 @@ describe('the clock a computer player and the person last met by', (): void => {
       at = (value: number): void => turn.set(value);
 
     // The meeting held on `when` was a Diplomat's audience.
+    // Talks the person opened on `when`.
+    const opened = (when: number, ...interactions: object[]): Negotiation =>
+      Object.assign(meet(when, ...interactions), {
+        initiator: (): Player => person,
+        players: (): Player[] => [person, computer],
+      });
+
     const audience = (when: number, ...interactions: object[]): Negotiation => {
       const negotiation = meet(when, ...interactions);
 
@@ -102,6 +110,7 @@ describe('the clock a computer player and the person last met by', (): void => {
       ruleRegistry,
       may,
       meet,
+      opened,
       overruled,
       paid,
       peace,
@@ -180,6 +189,19 @@ describe('the clock a computer player and the person last met by', (): void => {
 
     audience(30, peace());
     expect(lastMet(dependencies, computer, person)).to.equal(46);
+  });
+
+  it('should be left as it was by talks the person opened, so the leader still comes when it would have', (): void => {
+    const { at, computer, dependencies, may, meet, opened, person } = setUp();
+
+    opened(3);
+    expect(lastMet(dependencies, computer, person)).to.be.null;
+
+    meet(5);
+    opened(12);
+    expect(lastMet(dependencies, computer, person)).to.equal(5);
+    at(21);
+    expect(may()).to.equal(true);
   });
 
   it('should be set by an audience too where the rule is superseded', (): void => {

@@ -15,3 +15,9 @@ export const RESTARTS_CLOCK_RULE =
 
 /** Has a land unit on land make contact only with the players it meets beside it (`Rules/Unit/makes-contact`). */
 export const CONTACT_ON_LAND_RULE = 'civ1-diplomacy:unit/makes-contact/on-land';
+
+/**
+ * The steps of a meeting a computer player leads (`Rules/Negotiation/step`): one rule for each of `meetingSteps`' rows, in
+ *  their order, with its place among them after this and a `/`, from 0.
+ */
+export const MEETING_STEP_RULE = 'civ1-diplomacy:negotiation/step/meeting';

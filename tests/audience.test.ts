@@ -1,3 +1,6 @@
+import Initiate from '@civ-clone/core-diplomacy/Negotiation/Initiate';
+import { MEETING_STEP_RULE } from '../RuleIds';
+import { knownMeeting } from '../lib/meeting';
 import {
   audienceAsked,
   audienceRecordOf,
@@ -392,5 +395,40 @@ describe('a Diplomat’s audience', (): void => {
       'Terminate',
     ]);
     expect([active(setup, Peace), active(setup, War)]).eql([1, 0]);
+  });
+
+  it('isn’t talks the person opens themselves, which the meeting has no steps for and which leave everything as it was', (): void => {
+    const setup = atPeace(true),
+      [computer, person] = setup.players,
+      { dependencies, ruleRegistry } = setup;
+
+    ask(setup, person, computer);
+
+    const opened = new Negotiation(person, computer, ruleRegistry);
+
+    // All there is with no steps, which `core-diplomacy` offers itself.
+    const steps = (): string[] =>
+      opened.nextSteps().map((action) => action.constructor.name);
+
+    expect(steps()).eql(['Terminate']);
+    opened.proceed(new Initiate(person, opened, ruleRegistry));
+    expect(steps()).eql(['Terminate']);
+    expect(knownMeeting(opened)).equal(null);
+
+    // The Diplomat's audience is still to come.
+    expect(
+      diplomatAudience(
+        dependencies,
+        new Negotiation(computer, person, ruleRegistry)
+      )
+    ).true;
+  });
+
+  it('names its steps, so that an add-on can find them', (): void => {
+    const setup = atPeace(),
+      ids = step(setup.dependencies, () => 0.9).map((rule) => rule.id());
+
+    expect(ids).length.greaterThan(20);
+    expect(ids).eql(ids.map((_, index) => `${MEETING_STEP_RULE}/${index}`));
   });
 });

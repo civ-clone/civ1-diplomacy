@@ -10,6 +10,8 @@ const audience_1 = require("../../lib/audience");
 const clock_1 = require("../../lib/clock");
 const meetingDeals_1 = require("@civ-clone/base-diplomacy/lib/meetingDeals");
 const meeting_1 = require("../../lib/meeting");
+const RuleIds_1 = require("../../RuleIds");
+const isHuman_1 = require("@civ-clone/civ1-difficulty/isHuman");
 const standing_1 = require("../../lib/standing");
 const exchanged_1 = require("../../lib/exchanged");
 const warCall_1 = require("../../lib/warCall");
@@ -40,6 +42,8 @@ exports.stepNumbers = {
 //  4. In the audience a person's Diplomat asks for, a hostile leader always declares war, and a leader at peace
 //     offers the peace again before it hands over (civ-clone/web-renderer#1746).
 //
+// A meeting a person leads isn't one of these, and has no steps here.
+//
 // Two computer players don't parley: they meet, and the game decides war or peace (`wouldGoToWar`).
 //
 // The answers on offer come in the order of `meetingSteps`' rows, the one that costs the answering player nothing first, so
@@ -50,6 +54,8 @@ exports.stepNumbers = {
 //  asked for as often as a client likes. What each proposal gives is its deal's (`Rules/Deal/terms`), and what an answer
 //  means is in `Rules/Proposal/resolved`.
 const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(dependencies, {
+    // None of this is for talks a person opens with a computer player, which an add-on may allow (`MayOpenTalks`).
+    isHuman: (player) => (0, isHuman_1.default)(player, dependencies.clientRegistry),
     // Whether it's a Diplomat's audience is settled as the meeting is first worked out, so that the request is
     //  taken up by this negotiation and no later one.
     meeting: (negotiation) => {
@@ -73,7 +79,7 @@ const getRules = (dependencies, random) => (0, meetingSteps_1.meetingSteps)(depe
     deals: (0, meetingDeals_1.meetingDeals)(dependencies),
     advanceTaken: (player, advance, negotiation) => new AdvanceTaken_1.default(player, advance, negotiation, dependencies.ruleRegistry),
     takenBy: exchanged_1.takenBy,
-}, exports.stepNumbers).map(([applies, next]) => new Step_1.default(new Criterion_1.default((negotiation) => applies(negotiation) && next(negotiation) !== null), new Effect_1.default((negotiation) => next(negotiation))));
+}, exports.stepNumbers).map(([applies, next], index) => new Step_1.default(`${RuleIds_1.MEETING_STEP_RULE}/${index}`, new Criterion_1.default((negotiation) => applies(negotiation) && next(negotiation) !== null), new Effect_1.default((negotiation) => next(negotiation))));
 exports.getRules = getRules;
 exports.default = exports.getRules;
 //# sourceMappingURL=step.js.map
