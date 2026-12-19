@@ -1,3 +1,9 @@
+import Deal from '@civ-clone/core-deal/Deal';
+import GoldTerm from '@civ-clone/base-deal-term-gold/GoldTerm';
+import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
+import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
+import ProposeDeal from '@civ-clone/core-diplomacy/Negotiation/ProposeDeal';
+import Term from '@civ-clone/core-deal/Term';
 import Accept from '@civ-clone/core-diplomacy/Proposal/Accept';
 import Acknowledge from '@civ-clone/core-diplomacy/Proposal/Acknowledge';
 import DemandTribute from '@civ-clone/library-diplomacy/Proposals/DemandTribute';
@@ -79,9 +85,33 @@ describe('the clock a computer player and the person last met by', (): void => {
             tribute: () => new Gold(gold),
           })
         ),
+      dealt = (deal: Deal, settled: Deal | null): object =>
+        accepted(
+          Object.assign(Object.create(ProposeDeal.prototype), {
+            deal: () => deal,
+            settled: () => settled,
+          })
+        ),
+      agreed = (...terms: Term[]): object => {
+        const deal = new Deal(person, computer, ...terms);
+
+        return dealt(deal, deal);
+      },
+      lapsed = (...terms: Term[]): object =>
+        dealt(new Deal(person, computer, ...terms), null),
       may = (): boolean =>
         mayNegotiate(computer, person, ruleRegistry, interactionRegistry, turn),
       at = (value: number): void => turn.set(value);
+
+    // Talks the person opened on `when`.
+    const opened = (when: number, ...interactions: object[]): Negotiation =>
+      Object.assign(
+        Object.setPrototypeOf(
+          meet(when, ...interactions),
+          OpenedTalks.prototype
+        ),
+        { players: (): Player[] => [person, computer] }
+      );
 
     // The meeting held on `when` was a Diplomat's audience.
     const audience = (when: number, ...interactions: object[]): Negotiation => {
@@ -95,6 +125,8 @@ describe('the clock a computer player and the person last met by', (): void => {
     };
 
     return {
+      agreed,
+      lapsed,
       at,
       audience,
       computer,
@@ -102,6 +134,7 @@ describe('the clock a computer player and the person last met by', (): void => {
       ruleRegistry,
       may,
       meet,
+      opened,
       overruled,
       paid,
       peace,
@@ -180,6 +213,69 @@ describe('the clock a computer player and the person last met by', (): void => {
 
     audience(30, peace());
     expect(lastMet(dependencies, computer, person)).to.equal(46);
+  });
+
+  it('should be left as it was by talks the person opened, so the leader still comes when it would have', (): void => {
+    const { at, computer, dependencies, may, meet, opened, person } = setUp();
+
+    opened(3);
+    expect(lastMet(dependencies, computer, person)).to.be.null;
+
+    meet(5);
+    opened(12);
+    expect(lastMet(dependencies, computer, person)).to.equal(5);
+    at(21);
+    expect(may()).to.equal(true);
+  });
+
+  it('should be set by what is agreed in talks the person opened, as in a meeting the leader held', (): void => {
+    const {
+        agreed,
+        computer,
+        dependencies,
+        lapsed,
+        meet,
+        opened,
+        paid,
+        person,
+      } = setUp(),
+      clock = (): number | null => lastMet(dependencies, computer, person);
+
+    meet(5);
+    opened(10, paid(computer, 50));
+    expect(clock()).to.equal(5);
+    opened(12, paid(person, 50));
+    expect(clock()).to.equal(12);
+
+    // Any other deal leaves it, and one that makes peace puts it 16 turns on.
+    opened(20, agreed(new GoldTerm(person, computer, 5)));
+    expect(clock()).to.equal(12);
+    // Agreed to, but it couldn't be carried out.
+    opened(
+      20,
+      lapsed(new PeaceTerm(person, computer), new PeaceTerm(computer, person))
+    );
+    expect(clock()).to.equal(12);
+    opened(
+      21,
+      agreed(
+        new GoldTerm(person, computer, 5),
+        new PeaceTerm(person, computer),
+        new PeaceTerm(computer, person)
+      )
+    );
+    expect(clock()).to.equal(37);
+  });
+
+  it('should be set by a meeting the person’s units started while the game plays for them', (): void => {
+    const { computer, dependencies, meet, peace, person } = setUp();
+
+    Object.assign(meet(5), { players: (): Player[] => [person, computer] });
+    expect(lastMet(dependencies, computer, person)).to.equal(5);
+    Object.assign(meet(9, peace()), {
+      players: (): Player[] => [person, computer],
+    });
+    expect(lastMet(dependencies, computer, person)).to.equal(25);
   });
 
   it('should be set by an audience too where the rule is superseded', (): void => {

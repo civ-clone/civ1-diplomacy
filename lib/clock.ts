@@ -8,6 +8,9 @@ import JoinWar from '@civ-clone/library-diplomacy/Proposals/JoinWar';
 import JoinWarWithGift from '@civ-clone/library-diplomacy/Proposals/JoinWarWithGift';
 import Negotiation from '@civ-clone/core-diplomacy/Negotiation';
 import OfferPeace from '@civ-clone/library-diplomacy/Proposals/OfferPeace';
+import OpenedTalks from '@civ-clone/base-diplomacy/OpenedTalks';
+import PeaceTerm from '@civ-clone/base-deal-term-peace/PeaceTerm';
+import ProposeDeal from '@civ-clone/core-diplomacy/Negotiation/ProposeDeal';
 import Player from '@civ-clone/core-player/Player';
 import RestartsClock from '../Rules/Negotiation/RestartsClock';
 
@@ -49,7 +52,9 @@ export const lastMet = (
     .slice(0, until === -1 ? negotiations.length : until)
     .reduce((clock: number | null, negotiation: Negotiation): number | null => {
       const turn = negotiation.when(),
-        [leader] = negotiation.players(),
+        players = negotiation.players(),
+        // The person comes first in talks they opened.
+        leader = players[negotiation instanceof OpenedTalks ? 1 : 0],
         restarts = dependencies.ruleRegistry
           .process(RestartsClock, negotiation)
           .every((answer: boolean): boolean => answer);
@@ -62,6 +67,14 @@ export const lastMet = (
             // A crusade, a call to war with no gold (`lib/warCall`; civd `DIPLOMAC.C` ~106).
             if (
               proposal instanceof OfferPeace ||
+              // Or one on any deal in talks the person opened.
+              (negotiation instanceof OpenedTalks &&
+                proposal instanceof ProposeDeal &&
+                // What was carried out, so one that lapsed as it was accepted made no peace.
+                proposal
+                  .settled()
+                  ?.terms()
+                  .some((term) => term instanceof PeaceTerm)) ||
               (proposal instanceof JoinWar &&
                 !(proposal instanceof JoinWarWithGift) &&
                 proposal.by() === leader)
