@@ -18,6 +18,9 @@
     "ts:compile": "tsc --build tsconfig.json"
   },
   "devDependencies": {
+    "@civ-clone/base-government-democracy": "^0.1.0",
+    "@civ-clone/base-government-monarchy": "^0.1.0",
+    "@civ-clone/base-government-republic": "^0.1.0",
     "@civ-clone/base-terrain-grassland": "^0.1.0",
     "@civ-clone/civ1-unit": "github:civ-clone/civ1-unit",
     "@civ-clone/core-ai-client": "^0.1.3",
