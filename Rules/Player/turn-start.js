@@ -7,8 +7,9 @@ const warCall_1 = require("../../lib/warCall");
 const contact_1 = require("../../lib/contact");
 const shamPeace_1 = require("@civ-clone/base-diplomacy/lib/shamPeace");
 // A computer player keeping a peace it means to break drops it, without a word, one turn in three (OpenCivOne
-//  `Segment_2517.cs` ~L120-135: flag 0x100 becomes 0x200, and its next attack is a sneak attack). The treaty goes
-//  first, while the sham still marks it as one to end quietly (`Rules/Declaration/expired`).
+//  `Segment_2517.cs` ~L120-135: flag 0x100 becomes 0x200, and its next attack is a sneak attack). The treaty goes, while
+//  the sham still marks it as one to end quietly (`Rules/Declaration/expired`), and the sham stays to mark that next
+//  battle as a sneak attack (`Rules/Unit/defeated`).
 const getRules = (dependencies, random, engine = null) => [
     // Each of a civilization's units looks round as its turn starts, and makes contact with whoever is beside it, as
     //  v474.05's do (civd `CONTROL.C` ~91): units that stand side by side make contact without either moving

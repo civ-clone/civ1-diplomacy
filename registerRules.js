@@ -57,7 +57,7 @@ const register = (game) => {
     //  (civd `AUDIENCE.C` ~408, `overruled`).
     ...(0, offers_1.default)('civ1-diplomacy', dependencies, {
         senateAccepts: (player) => (0, standing_1.republican)(dependencies, player),
-    }), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, visibility_changed_1.default)(sightingDependencies), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
+    }), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, visibility_changed_1.default)(sightingDependencies), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies, game.engine), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, meets_1.default)(dependencies), ...(0, built_1.default)(dependencies), ...(0, created_3.default)(dependencies), ...(0, makes_contact_1.default)(dependencies), ...(0, moved_1.default)(dependencies));
 };

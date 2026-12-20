@@ -76,7 +76,7 @@ export const register = (game: Game): void => {
     ...playerTurnStart(dependencies, game.rng, game.engine),
     ...playerVisibilityChanged(sightingDependencies),
     ...proposalResolved(dependencies, game.rng),
-    ...unitDefeated(dependencies),
+    ...unitDefeated(dependencies, game.engine),
     ...unitLeaderMet(dependencies),
     ...unitDetonated(dependencies, (city: City): boolean =>
       game.cityImprovements
