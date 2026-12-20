@@ -14,6 +14,7 @@ const turn_start_1 = require("./Rules/Player/turn-start");
 const visibility_changed_1 = require("./Rules/Player/visibility-changed");
 const resolved_1 = require("./Rules/Proposal/resolved");
 const offers_1 = require("@civ-clone/base-diplomacy/lib/rules/offers");
+const shamPeaceEnded_1 = require("@civ-clone/base-diplomacy/lib/rules/shamPeaceEnded");
 const terms_1 = require("./Rules/Deal/terms");
 const created_2 = require("./Rules/Interaction/created");
 const defeated_1 = require("./Rules/Unit/defeated");
@@ -57,7 +58,9 @@ const register = (game) => {
     //  (civd `AUDIENCE.C` ~408, `overruled`).
     ...(0, offers_1.default)('civ1-diplomacy', dependencies, {
         senateAccepts: (player) => (0, standing_1.republican)(dependencies, player),
-    }), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, visibility_changed_1.default)(sightingDependencies), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies, game.engine), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
+    }), ...(0, government_changed_1.default)(dependencies), ...(0, may_negotiate_1.default)(dependencies), ...(0, turn_start_1.default)(dependencies, game.rng, game.engine), ...(0, visibility_changed_1.default)(sightingDependencies), ...(0, resolved_1.default)(dependencies, game.rng), ...(0, defeated_1.default)(dependencies, game.engine), 
+    // A sham peace only marks a sneak attack where its holder dropped the peace (civ-clone/web-renderer#2283).
+    ...(0, shamPeaceEnded_1.default)('civ1-diplomacy', dependencies), ...(0, leader_met_1.default)(dependencies), ...(0, detonated_1.default)(dependencies, (city) => game.cityImprovements
         .getByCity(city)
         .some((improvement) => improvement instanceof CityImprovements_1.SdiDefence)), ...(0, meets_1.default)(dependencies), ...(0, built_1.default)(dependencies), ...(0, created_3.default)(dependencies), ...(0, makes_contact_1.default)(dependencies), ...(0, moved_1.default)(dependencies));
 };

@@ -509,6 +509,25 @@ describe('how talks end in a sham peace', (): void => {
     ).eql([]);
   });
 
+  // Review of civ-clone/web-renderer#2283: a sham whose peace the person broke (a sneak attack of their own, say)
+  //  marks nothing.
+  it('marks no sneak attack where the person broke the peace under it', async (): Promise<void> => {
+    const game = await bluffing();
+
+    await game.talk({ handover: 'Terminate' });
+
+    const before = game.snapshot();
+
+    game.endPeace('Person', 'Computer');
+
+    expect(
+      game.listen((): void => game.fight('Person', 'Computer', 'Computer'))
+    ).not.include('> player:sneak-attacked: Person: Computer: [object Object]');
+    expect(game.changesSince(before).relations).include(
+      '- ShamPeace Computer to Person, for ever'
+    );
+  });
+
   it('ends quietly where the person attacks first', async (): Promise<void> => {
     const game = await bluffing();
 
