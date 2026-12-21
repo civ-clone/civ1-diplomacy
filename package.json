@@ -1,6 +1,6 @@
 {
   "name": "@civ-clone/civ1-diplomacy",
-  "version": "0.1.29",
+  "version": "0.1.30",
   "main": "index.js",
   "repository": "git@github.com:civ-clone/civ1-diplomacy.git",
   "keywords": [
@@ -45,7 +45,7 @@
     "@civ-clone/base-deal-term-end-treaty": "^0.1.0",
     "@civ-clone/base-deal-term-gold": "^0.1.0",
     "@civ-clone/base-deal-term-peace": "^0.1.0",
-    "@civ-clone/base-diplomacy": "^0.1.13",
+    "@civ-clone/base-diplomacy": "^0.1.15",
     "@civ-clone/base-diplomacy-declaration-peace": "^0.1.0",
     "@civ-clone/base-diplomacy-declaration-war": "^0.1.0",
     "@civ-clone/base-diplomacy-interaction-contact": "^0.1.3",

@@ -454,7 +454,7 @@ describe('how talks end in a sham peace', (): void => {
     });
   });
 
-  it('dropped with the peace as a later turn starts, one time in three, and no one told', async (): Promise<void> => {
+  it('dropped with the peace as a later turn starts, one time in three, and no one told, the sham kept for the next battle', async (): Promise<void> => {
     const game = await bluffing();
 
     await game.talk({ handover: 'Terminate' });
@@ -474,9 +474,80 @@ describe('how talks end in a sham peace', (): void => {
 
     expect(heard).eql([]);
     expect(game.changesSince(before)).eql({
+      relations: ['- Peace Computer and Person, for ever'],
+    });
+  });
+
+  // civ-clone/web-renderer#2283: Civ1's "Sneak attack by <nation> forces!" (civd `BATTLE.C`, flag 0x200).
+  it('makes the first battle after it a sneak attack, told to the person once, whoever wins', async (): Promise<void> => {
+    const game = await bluffing();
+
+    await game.talk({ handover: 'Terminate' });
+
+    game.toss(0);
+    game.game.rules.process(TurnStart, game.player('Computer'));
+
+    const before = game.snapshot(),
+      heard = game.listen((): void => {
+        // The person's unit wins against the computer player's attack.
+        game.fight('Computer', 'Person', 'Computer');
+      });
+
+    expect(heard).eql([
+      '> player:sneak-attacked: Person: Computer: [object Object]',
+    ]);
+    expect(game.changesSince(before)).eql({
       relations: [
-        '- Peace Computer and Person, for ever',
         '- ShamPeace Computer to Person, for ever',
+        '+ FoughtRecord Computer to Person',
+        '+ FoughtRecord Person to Computer',
+      ],
+    });
+
+    expect(
+      game.listen((): void => game.fight('Person', 'Computer', 'Computer'))
+    ).eql([]);
+  });
+
+  // Review of civ-clone/web-renderer#2283: a sham whose peace the person broke (a sneak attack of their own, say)
+  //  marks nothing.
+  it('marks no sneak attack where the person broke the peace under it', async (): Promise<void> => {
+    const game = await bluffing();
+
+    await game.talk({ handover: 'Terminate' });
+
+    const before = game.snapshot();
+
+    game.endPeace('Person', 'Computer');
+
+    expect(
+      game.listen((): void => game.fight('Person', 'Computer', 'Computer'))
+    ).not.include('> player:sneak-attacked: Person: Computer: [object Object]');
+    expect(game.changesSince(before).relations).include(
+      '- ShamPeace Computer to Person, for ever'
+    );
+  });
+
+  it('ends quietly where the person attacks first', async (): Promise<void> => {
+    const game = await bluffing();
+
+    await game.talk({ handover: 'Terminate' });
+
+    game.toss(0);
+    game.game.rules.process(TurnStart, game.player('Computer'));
+
+    const before = game.snapshot(),
+      heard = game.listen((): void => {
+        game.fight('Computer', 'Person', 'Person');
+        game.fight('Person', 'Computer', 'Computer');
+      });
+
+    expect(heard).eql([]);
+    expect(game.changesSince(before)).eql({
+      relations: [
+        '- ShamPeace Computer to Person, for ever',
+        '+ FoughtRecord Computer to Person',
+        '+ FoughtRecord Person to Computer',
       ],
     });
   });

@@ -11,6 +11,7 @@ import playerTurnStart from './Rules/Player/turn-start';
 import playerVisibilityChanged from './Rules/Player/visibility-changed';
 import proposalResolved from './Rules/Proposal/resolved';
 import offerRules from '@civ-clone/base-diplomacy/lib/rules/offers';
+import shamPeaceEndedRules from '@civ-clone/base-diplomacy/lib/rules/shamPeaceEnded';
 import registerDealTerms from './Rules/Deal/terms';
 import interactionCreated from './Rules/Interaction/created';
 import unitDefeated from './Rules/Unit/defeated';
@@ -76,7 +77,9 @@ export const register = (game: Game): void => {
     ...playerTurnStart(dependencies, game.rng, game.engine),
     ...playerVisibilityChanged(sightingDependencies),
     ...proposalResolved(dependencies, game.rng),
-    ...unitDefeated(dependencies),
+    ...unitDefeated(dependencies, game.engine),
+    // A sham peace only marks a sneak attack where its holder dropped the peace (civ-clone/web-renderer#2283).
+    ...shamPeaceEndedRules('civ1-diplomacy', dependencies),
     ...unitLeaderMet(dependencies),
     ...unitDetonated(dependencies, (city: City): boolean =>
       game.cityImprovements

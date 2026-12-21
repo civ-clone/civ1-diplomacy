@@ -15,6 +15,7 @@ import Criterion from '@civ-clone/core-rule/Criterion';
 import Declaration from '@civ-clone/core-diplomacy/Declaration';
 import DeclaredWar from '@civ-clone/base-diplomacy/Rules/DeclaredWar';
 import Defeated from '@civ-clone/core-unit/Rules/Defeated';
+import UnitAction from '@civ-clone/core-unit/Action';
 import DemandTribute from '@civ-clone/library-diplomacy/Proposals/DemandTribute';
 import Dialogue from '@civ-clone/core-diplomacy/Negotiation/Dialogue';
 import Effect from '@civ-clone/core-rule/Effect';
@@ -714,11 +715,18 @@ export const talksGame = async (
       turn.set(now);
     },
     // A battle between the two, as the rules hear of one.
-    fight = (one: string, other: string): void => {
+    // `one`'s unit loses to `other`'s; in an attack by `attacker`'s unit, if it's given.
+    fight = (one: string, other: string, attacker?: string): void => {
       const unitOf = (name: string): Unit =>
-        game.units.getByPlayer(player(name))[0];
+          game.units.getByPlayer(player(name))[0],
+        attack =
+          attacker === undefined
+            ? null
+            : (Object.assign(Object.create(UnitAction.prototype), {
+                unit: () => unitOf(attacker),
+              }) as UnitAction);
 
-      rules.process(Defeated, unitOf(one), unitOf(other), null as any);
+      rules.process(Defeated, unitOf(one), unitOf(other), attack as any);
     },
     // A Diplomat of `asker`'s asks to meet `host`'s leader.
     askToMeet = (asker: string, host: string): void => {
