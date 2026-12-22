@@ -1,16 +1,15 @@
-import { Aggressive, Friendly } from '@civ-clone/civ1-civilization/Traits';
+import { AggressionScale } from '@civ-clone/core-civilization/LeaderScale';
 import { Democracy, Republic } from '@civ-clone/civ1-government/Governments';
 import {
   governedBy,
   rankFromTop,
-  traitScore,
   unitCount,
 } from '@civ-clone/base-diplomacy/lib/standing';
 import Dependencies from './Dependencies';
 import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
 import Player from '@civ-clone/core-player/Player';
-import Trait from '@civ-clone/core-civilization/Trait';
 import Unit from '@civ-clone/core-unit/Unit';
+import { roundedPlayerPlace } from '@civ-clone/base-leader-personality/lib/playerPlace';
 
 // v474.05 keeps what a player has on each continent (OpenCivOne `AIEngine.cs` L44-81), `base-diplomacy`'s `Presence`.
 //  Its fields are named the other way round, `Attack` holding the defence and `Defense` the attack; these hold what
@@ -36,9 +35,7 @@ export const nukes = (dependencies: Dependencies, player: Player): number =>
 
 // The leader's Mood in v474.05 (`NationDefinition.cs`): 1 Aggressive, −1 Friendly, 0 otherwise.
 export const mood = (dependencies: Dependencies, player: Player): number =>
-  traitScore(dependencies, player, (trait: Trait) =>
-    trait instanceof Aggressive ? 1 : trait instanceof Friendly ? -1 : 0
-  );
+  roundedPlayerPlace(dependencies.traitRegistry, player, AggressionScale);
 
 export const republican = (
   dependencies: Dependencies,
