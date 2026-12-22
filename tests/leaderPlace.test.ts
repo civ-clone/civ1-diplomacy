@@ -1,0 +1,79 @@
+import Dependencies from '../lib/Dependencies';
+import { mood } from '../lib/standing';
+import Aggressive from '@civ-clone/base-leader-trait-aggression/Aggression/Aggressive';
+import AggressionNormal from '@civ-clone/base-leader-trait-aggression/Aggression/Normal';
+import Friendly from '@civ-clone/base-leader-trait-aggression/Aggression/Friendly';
+import { AggressionScale } from '@civ-clone/core-civilization/LeaderScale';
+import Civilization from '@civ-clone/core-civilization/Civilization';
+import Leader from '@civ-clone/core-civilization/Leader';
+import Player from '@civ-clone/core-player/Player';
+import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import Trait from '@civ-clone/core-civilization/Trait';
+import TraitPlace from '@civ-clone/core-civilization/TraitPlace';
+import { instance as traitPlaceRegistryInstance } from '@civ-clone/core-civilization/TraitPlaceRegistry';
+import TraitRegistry from '@civ-clone/core-civilization/TraitRegistry';
+import { expect } from 'chai';
+
+class SomeLeader extends Leader {}
+
+// A trait from no package this one knows of.
+class Unheard extends Trait {
+  constructor(LeaderType: typeof Leader) {
+    super(LeaderType, 0);
+  }
+}
+
+type TraitType = new (LeaderType: typeof Leader) => Trait;
+
+const ledWith = (
+  ...traits: TraitType[]
+): { player: Player; traitRegistry: TraitRegistry } => {
+  const traitRegistry = new TraitRegistry(),
+    player = new Player(new RuleRegistry()),
+    civilization = new Civilization();
+
+  traitRegistry.register(
+    ...traits.map((TraitType) => new TraitType(SomeLeader))
+  );
+  player.setCivilization(civilization);
+  civilization.setLeader(new SomeLeader(traitRegistry));
+
+  return { player, traitRegistry };
+};
+
+describe("the leader's mood", (): void => {
+  it('should read its mood from the leader’s trait, and none as the middle', (): void => {
+    (
+      [
+        [Aggressive, 1],
+        [AggressionNormal, 0],
+        [Friendly, -1],
+      ] as [TraitType, number][]
+    ).forEach(([TraitType, expected]) => {
+      const { player, traitRegistry } = ledWith(TraitType);
+
+      expect(mood({ traitRegistry } as Dependencies, player)).to.equal(
+        expected
+      );
+    });
+
+    const { player, traitRegistry } = ledWith();
+
+    expect(mood({ traitRegistry } as Dependencies, player)).to.equal(0);
+  });
+
+  it('should count a trait it has never heard of towards its mood', (): void => {
+    const place = new TraitPlace(Unheard, AggressionScale, 1),
+      { player, traitRegistry } = ledWith(Unheard);
+
+    traitPlaceRegistryInstance.register(place);
+
+    try {
+      expect(mood({ traitRegistry } as Dependencies, player)).to.equal(1);
+    } finally {
+      traitPlaceRegistryInstance.unregister(place);
+    }
+
+    expect(mood({ traitRegistry } as Dependencies, player)).to.equal(0);
+  });
+});
