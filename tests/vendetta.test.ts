@@ -29,10 +29,9 @@ describe('Vendetta', (): void => {
 
     ruleRegistry.register(
       ...governmentChanged({ interactionRegistry } as unknown as Dependencies),
-      ...expired(
-        { emit: (...args: unknown[]) => announced.push(args) } as never,
-        interactionRegistry
-      )
+      ...expired({
+        emit: (...args: unknown[]) => announced.push(args),
+      } as never)
     );
 
     interactionRegistry.register(

@@ -53,7 +53,7 @@ const register = (game) => {
         turn: game.turn,
     };
     (0, terms_1.default)(game, dependencies);
-    game.rules.register(...(0, captured_1.default)(game.interactions, sightingDependencies), ...(0, created_1.default)(sightingDependencies), ...(0, transferred_1.default)(sightingDependencies), ...(0, expired_1.default)(game.engine, game.interactions), ...(0, created_2.default)(dependencies), ...(0, interaction_1.default)(dependencies), ...(0, restarts_clock_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), 
+    game.rules.register(...(0, captured_1.default)(game.interactions, sightingDependencies), ...(0, created_1.default)(sightingDependencies), ...(0, transferred_1.default)(sightingDependencies), ...(0, expired_1.default)(game.engine), ...(0, created_2.default)(dependencies), ...(0, interaction_1.default)(dependencies), ...(0, restarts_clock_1.default)(dependencies), ...(0, step_1.default)(dependencies, game.rng), 
     // Peace one person offers another. A Republic's or a Democracy's Senate makes it accept, as in a leader's meeting
     //  (civd `AUDIENCE.C` ~408, `overruled`).
     ...(0, offers_1.default)('civ1-diplomacy', dependencies, {

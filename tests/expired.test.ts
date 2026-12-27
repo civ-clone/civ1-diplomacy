@@ -1,10 +1,13 @@
 import Dependencies from '../lib/Dependencies';
 import Engine from '@civ-clone/core-engine/Engine';
 import InteractionRegistry from '@civ-clone/core-diplomacy/InteractionRegistry';
+import Never from '@civ-clone/core-diplomacy/Expiries/Never';
 import Peace from '@civ-clone/base-diplomacy-declaration-peace/Peace';
 import Player from '@civ-clone/core-player/Player';
 import RuleRegistry from '@civ-clone/core-rule/RuleRegistry';
+import ShamPeace from '@civ-clone/library-diplomacy/Declarations/ShamPeace';
 import { declareWar } from '../lib/declareWar';
+import dropShamPeace from '@civ-clone/base-diplomacy/lib/shamPeace';
 import { expect } from 'chai';
 import expired from '../Rules/Declaration/expired';
 
@@ -21,7 +24,7 @@ describe('declaration/expired/announce', (): void => {
       b = new Player(ruleRegistry),
       peace = new Peace(a, b, ruleRegistry);
 
-    ruleRegistry.register(...expired(engine, interactionRegistry));
+    ruleRegistry.register(...expired(engine));
     interactionRegistry.register(peace);
 
     return { a, b, emitted, interactionRegistry, peace, ruleRegistry };
@@ -49,6 +52,34 @@ describe('declaration/expired/announce', (): void => {
       ['player:declaration-expired', a, peace, null],
       ['player:declaration-expired', b, peace, null],
     ]);
+  });
+
+  // civ-clone/web-renderer#2285: only the drop itself is kept quiet, not an attack under a peace meant to be broken.
+  it('should say nothing of a dropped sham peace, but tell of one either player broke', (): void => {
+    (['dropped', 'by its holder', 'by the other'] as const).forEach(
+      (how): void => {
+        const { a, b, emitted, interactionRegistry, peace, ruleRegistry } =
+          setUp();
+
+        interactionRegistry.register(
+          new ShamPeace(a, b, new Never(), ruleRegistry)
+        );
+
+        if (how === 'dropped') {
+          dropShamPeace(
+            { interactionRegistry, ruleRegistry } as unknown as Dependencies,
+            a,
+            () => 0,
+            1
+          );
+        } else {
+          peace.expire(how === 'by its holder' ? a : b);
+        }
+
+        expect(peace.active(), how).to.equal(false);
+        expect(emitted.length, how).to.equal(how === 'dropped' ? 0 : 3);
+      }
+    );
   });
 
   it('should name the player who declares war', (): void => {
