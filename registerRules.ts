@@ -61,7 +61,7 @@ export const register = (game: Game): void => {
     ...cityCaptured(game.interactions, sightingDependencies),
     ...cityCreated(sightingDependencies),
     ...cityTransferred(sightingDependencies),
-    ...declarationExpired(game.engine, game.interactions),
+    ...declarationExpired(game.engine),
     ...interactionCreated(dependencies),
     ...negotiationInteraction(dependencies),
     ...negotiationRestartsClock(dependencies),
