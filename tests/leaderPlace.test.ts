@@ -4,6 +4,9 @@ import Aggressive from '@civ-clone/base-leader-trait-aggression/Aggression/Aggre
 import AggressionNormal from '@civ-clone/base-leader-trait-aggression/Aggression/Normal';
 import Friendly from '@civ-clone/base-leader-trait-aggression/Aggression/Friendly';
 import { AggressionScale } from '@civ-clone/core-civilization/LeaderScale';
+import { BoldnessScale } from '@civ-clone/base-leader-personality/Scales';
+import { personalities } from '@civ-clone/base-leader-personality/Personality';
+import defaultGame from '@civ-clone/core-game/defaultGame';
 import Civilization from '@civ-clone/core-civilization/Civilization';
 import Leader from '@civ-clone/core-civilization/Leader';
 import Player from '@civ-clone/core-player/Player';
@@ -60,6 +63,27 @@ describe("the leader's mood", (): void => {
     const { player, traitRegistry } = ledWith();
 
     expect(mood({ traitRegistry } as Dependencies, player)).to.equal(0);
+  });
+
+  it('should go by how bold a player is, given a place of its own there, whatever its aggression (civ-clone/web-renderer#2361)', (): void => {
+    const { player, traitRegistry } = ledWith(Aggressive),
+      read = () => mood({ traitRegistry } as Dependencies, player),
+      registry = defaultGame.extension(personalities),
+      personality = registry.forPlayer(player);
+
+    expect(read()).to.eql(1);
+
+    try {
+      personality.setPlace(AggressionScale, 0);
+
+      expect(read()).to.eql(0);
+
+      personality.setPlace(BoldnessScale, -1);
+
+      expect(read()).to.eql(-1);
+    } finally {
+      registry.unregister(personality);
+    }
   });
 
   it('should count a trait it has never heard of towards its mood', (): void => {

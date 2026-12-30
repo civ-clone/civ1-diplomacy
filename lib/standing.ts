@@ -1,4 +1,4 @@
-import { AggressionScale } from '@civ-clone/core-civilization/LeaderScale';
+import { BoldnessScale } from '@civ-clone/base-leader-personality/Scales';
 import { Democracy, Republic } from '@civ-clone/civ1-government/Governments';
 import {
   governedBy,
@@ -33,9 +33,10 @@ export {
 export const nukes = (dependencies: Dependencies, player: Player): number =>
   unitCount(dependencies, player, (unit: Unit) => unit.hasTrait(Detonates));
 
-// The leader's Mood in v474.05 (`NationDefinition.cs`): 1 Aggressive, −1 Friendly, 0 otherwise.
+// The leader's Mood in v474.05 (`NationDefinition.cs`): 1 Aggressive, −1 Friendly, 0 otherwise. Read as how bold the
+//  leader is, which goes by its aggression until a player is given a place of its own there (civ-clone/web-renderer#2361).
 export const mood = (dependencies: Dependencies, player: Player): number =>
-  roundedPlayerPlace(dependencies.traitRegistry, player, AggressionScale);
+  roundedPlayerPlace(dependencies.traitRegistry, player, BoldnessScale);
 
 export const republican = (
   dependencies: Dependencies,
