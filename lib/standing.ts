@@ -1,6 +1,7 @@
 import { BoldnessScale } from '@civ-clone/base-leader-personality/Scales';
 import { Democracy, Republic } from '@civ-clone/civ1-government/Governments';
 import {
+  cityCount,
   governedBy,
   rankFromTop,
   unitCount,
@@ -43,20 +44,31 @@ export const nukes = (dependencies: Dependencies, player: Player): number =>
 export const mood = (dependencies: Dependencies, player: Player): number =>
   roundedPlayerPlace(dependencies.traitRegistry, player, BoldnessScale);
 
-// How many of v474.05's steps of mood a place of a player's own is worth to `daring`.
-const DARING_STEPS = 4;
+// How many of v474.05's steps of mood a place of a player's own is worth to `daring`, and the cities it takes to be bold
+//  by more than one of them.
+const DARING_STEPS = 4,
+  DARING_CITIES = 3;
 
 // The mood by which a computer player chooses war or peace with another it meets (`wouldGoToWar`). v474.05's leaders
 //  move that by one step. A player with a place of its own, on how bold it is or on its aggression, which that follows,
 //  moves it by up to four, in whole steps, as civ2-diplomacy's do for a place on how bold it is. Over 16 measured games,
 //  a step each way took its wars only from 3.4 to 4.1 (civ-clone/web-renderer#2361).
+//
+// It's bold by one step at most until it has three cities: four steps have it at war with nearly everyone it meets, and
+//  over 32 measured games such a leader was wiped out in 16, all but 3 of them having founded a single city.
 export const daring = (dependencies: Dependencies, player: Player): number => {
   const own =
     ownPlace(player, BoldnessScale) ?? ownPlace(player, AggressionScale);
 
-  return own === null
-    ? mood(dependencies, player)
-    : roundedPlace(own * DARING_STEPS);
+  if (own === null) {
+    return mood(dependencies, player);
+  }
+
+  const steps = roundedPlace(own * DARING_STEPS);
+
+  return cityCount(dependencies, player) < DARING_CITIES
+    ? Math.min(steps, 1)
+    : steps;
 };
 
 export const republican = (

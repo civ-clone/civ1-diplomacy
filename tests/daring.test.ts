@@ -16,11 +16,12 @@ import wouldGoToWar from '../lib/wouldGoToWar';
 
 // Two computer players on the same land, the first with `attack` against a strength of 4: four times the one over the
 //  other, which v474.05 compares, is `attack` itself.
-const pair = (attack: number, leaderMood: -1 | 0 | 1 = 0) =>
+//  The first has three cities, enough to be as bold as its place says.
+const pair = (attack: number, leaderMood: -1 | 0 | 1 = 0, cities = 3) =>
   position([
     {
       mood: leaderMood,
-      cities: [0],
+      cities: Array(cities).fill(0),
       units: [{ on: 0, attack, defence: 1 }],
     },
     { cities: [0], units: [{ on: 0, attack: 0, defence: 3 }] },
@@ -29,7 +30,8 @@ const pair = (attack: number, leaderMood: -1 | 0 | 1 = 0) =>
 // The least attack at which the first goes to war with the second.
 const least = (
   leaderMood: -1 | 0 | 1,
-  place: (personality: Personality) => void = () => {}
+  place: (personality: Personality) => void = () => {},
+  cities?: number
 ): number => {
   const registry = defaultGame.extension(personalities);
 
@@ -37,7 +39,7 @@ const least = (
     const {
         dependencies,
         players: [player, other],
-      } = pair(attack, leaderMood),
+      } = pair(attack, leaderMood, cities),
       personality = registry.forPlayer(player);
 
     try {
@@ -71,6 +73,25 @@ describe('how a leader’s boldness moves war or peace between two computer play
     });
   });
 
+  it('is one step at most towards war until it has three cities, and as many as ever towards peace', (): void => {
+    [0, 1, 2].forEach((cities): void => {
+      expect(
+        [-1, -0.5, 0, 0.5, 1].map((place: number): number =>
+          least(
+            0,
+            (personality) => personality.setPlace(BoldnessScale, place),
+            cities
+          )
+        ),
+        `${cities} cities`
+      ).eql(cities === 0 ? [1, 1, 1, 1, 1] : [8, 6, 4, 3, 3]);
+    });
+    // On its aggression, just the same.
+    expect(
+      least(1, (personality) => personality.setPlace(AggressionScale, 1), 1)
+    ).equal(3);
+  });
+
   it('goes by a place on aggression, which boldness follows, unless there is one on boldness', (): void => {
     expect(
       least(1, (personality) => personality.setPlace(AggressionScale, -1))
@@ -91,7 +112,7 @@ describe('how a leader’s boldness moves war or peace between two computer play
             dependencies,
             players: [player, other],
           } = position([
-            { cities: [0], units: [{ on: 0, attack, defence: 1 }] },
+            { cities: [0, 0, 0], units: [{ on: 0, attack, defence: 1 }] },
             { cities: [0], units: [{ on: 0, attack: 0, defence: 30 }] },
           ]),
           personality = registry.forPlayer(player);
@@ -124,7 +145,7 @@ describe('how a leader’s boldness moves war or peace between two computer play
         dependencies,
         players: [player, other],
       } = position([
-        { cities: [0], units: [{ on: 0, attack: 3, defence: 3 }] },
+        { cities: [0, 0, 0], units: [{ on: 0, attack: 3, defence: 3 }] },
         { cities: [0], units: [{ on: 0, attack: 3, defence: 3 }] },
       ]),
       bold = registry.forPlayer(player),
