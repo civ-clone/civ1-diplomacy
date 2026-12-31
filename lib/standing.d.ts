@@ -21,6 +21,10 @@ export declare const mood: (
   dependencies: Dependencies,
   player: Player
 ) => number;
+export declare const daring: (
+  dependencies: Dependencies,
+  player: Player
+) => number;
 export declare const republican: (
   dependencies: Dependencies,
   player: Player

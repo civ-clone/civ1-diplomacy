@@ -9,7 +9,12 @@ import Dependencies from './Dependencies';
 import Detonates from '@civ-clone/base-unit-trait-detonates/Detonates';
 import Player from '@civ-clone/core-player/Player';
 import Unit from '@civ-clone/core-unit/Unit';
-import { roundedPlayerPlace } from '@civ-clone/base-leader-personality/lib/playerPlace';
+import {
+  ownPlace,
+  roundedPlace,
+  roundedPlayerPlace,
+} from '@civ-clone/base-leader-personality/lib/playerPlace';
+import { AggressionScale } from '@civ-clone/core-civilization/LeaderScale';
 
 // v474.05 keeps what a player has on each continent (OpenCivOne `AIEngine.cs` L44-81), `base-diplomacy`'s `Presence`.
 //  Its fields are named the other way round, `Attack` holding the defence and `Defense` the attack; these hold what
@@ -37,6 +42,22 @@ export const nukes = (dependencies: Dependencies, player: Player): number =>
 //  leader is, which goes by its aggression until a player is given a place of its own there (civ-clone/web-renderer#2361).
 export const mood = (dependencies: Dependencies, player: Player): number =>
   roundedPlayerPlace(dependencies.traitRegistry, player, BoldnessScale);
+
+// How many of v474.05's steps of mood a place of a player's own is worth to `daring`.
+const DARING_STEPS = 4;
+
+// The mood by which a computer player chooses war or peace with another it meets (`wouldGoToWar`). v474.05's leaders
+//  move that by one step. A player with a place of its own, on how bold it is or on its aggression, which that follows,
+//  moves it by up to four, in whole steps, as civ2-diplomacy's do for a place on how bold it is. Over 16 measured games,
+//  a step each way took its wars only from 3.4 to 4.1 (civ-clone/web-renderer#2361).
+export const daring = (dependencies: Dependencies, player: Player): number => {
+  const own =
+    ownPlace(player, BoldnessScale) ?? ownPlace(player, AggressionScale);
+
+  return own === null
+    ? mood(dependencies, player)
+    : roundedPlace(own * DARING_STEPS);
+};
 
 export const republican = (
   dependencies: Dependencies,
